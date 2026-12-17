@@ -1,6 +1,21 @@
 // PM2 process file. Start it as the CloudPanel site user (never root):
-//   pm2 start ecosystem.config.js && pm2 save
+//   pm2 startOrReload ecosystem.config.js && pm2 save
 // One instance only: the booking rate limiter and the page cache live in memory.
+//
+// The port comes from PORT in .env (default 3141). Next.js does not read PORT
+// from .env itself, so it is passed here. Only PORT is read: everything else
+// stays in .env, which Next.js loads at start, so editing .env and running
+// `pm2 restart boganti` is enough.
+const { existsSync, readFileSync } = require("node:fs");
+const { join } = require("node:path");
+
+function portFromEnvFile() {
+  const file = join(__dirname, ".env");
+  if (!existsSync(file)) return undefined;
+  const m = readFileSync(file, "utf8").match(/^\s*PORT\s*=\s*["']?(\d+)["']?\s*$/m);
+  return m ? m[1] : undefined;
+}
+
 module.exports = {
   apps: [
     {
@@ -12,7 +27,7 @@ module.exports = {
       exec_mode: "fork",
       env: {
         NODE_ENV: "production",
-        PORT: process.env.PORT || 3140,
+        PORT: portFromEnvFile() || process.env.PORT || 3141,
       },
       max_memory_restart: "900M",
       error_file: "./logs/err.log",
