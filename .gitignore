@@ -1,0 +1,82 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.js
+.yarn/install-state.gz
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+.turbopack
+
+# production
+/build
+
+# ---- secrets: NEVER commit these ----
+.env
+.env.*
+!.env.example
+service-account.json
+*.pem
+*.key
+
+# ---- user uploads (copied to the server separately) ----
+/public/uploads/
+
+# ---- one-time server setup files & backups (never in git) ----
+setup-db.sh
+*.sql
+# ...but Prisma migrations are code and must be deployed
+!prisma/migrations/**/migration.sql
+*.sql.gz
+*.dump
+*.db
+*.sqlite
+*.sqlite3
+uploads.tar.gz
+*.tar.gz
+*.tgz
+*.zip
+
+# logs
+/logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# typescript
+*.tsbuildinfo
+# next-env.d.ts SHOULD be committed
+
+# vercel
+.vercel
+
+# IDE / AI tools / OS
+.vscode/
+.idea/
+.claude/
+.cursor/
+.gemini/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# temp / cache
+.cache/
+tmp/
+*.tmp
+
+# Generated admin password from the seed
+.admin-credentials.local
+
+# Admin uploads (served by app/uploads/[...path])
+/storage/

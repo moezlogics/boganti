@@ -1,0 +1,222 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 30 15% 97%;
+    --foreground: 30 10% 8%;
+    --card: 30 20% 99%;
+    --card-foreground: 30 10% 8%;
+    --popover: 30 20% 99%;
+    --popover-foreground: 30 10% 8%;
+    --primary: 30 5% 8%;
+    --primary-foreground: 40 100% 95%;
+    --secondary: 35 30% 95%;
+    --secondary-foreground: 30 5% 8%;
+    --muted: 35 25% 93%;
+    --muted-foreground: 30 5% 40%;
+    --accent: 40 85% 55%;
+    --accent-foreground: 30 5% 8%;
+    --gold: 40 85% 55%;
+    --gold-light: 42 100% 85%;
+    --gold-dark: 38 75% 40%;
+    --ink: 30 5% 8%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 35 20% 88%;
+    --input: 35 20% 88%;
+    --ring: 40 85% 55%;
+    --radius: 0.75rem;
+    --header-h: 76px;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--header-h) + 0.75rem);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  [dir="rtl"] body {
+    @apply font-arabic;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display tracking-tight;
+  }
+
+  [dir="rtl"] h1,
+  [dir="rtl"] h2,
+  [dir="rtl"] h3,
+  [dir="rtl"] h4 {
+    @apply font-arabic;
+    letter-spacing: 0;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-gold ring-offset-2 ring-offset-background;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .text-gradient-gold {
+    @apply bg-gradient-premium bg-clip-text text-transparent;
+    background-size: 200% auto;
+  }
+
+  .eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-gold-dark;
+  }
+
+  .eyebrow-dark {
+    @apply inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-gold;
+  }
+
+  .section {
+    @apply relative overflow-hidden py-14 sm:py-20 md:py-28;
+  }
+
+  .section-title {
+    @apply font-display text-[2rem] font-bold leading-[1.12] sm:text-4xl md:text-5xl lg:text-6xl;
+  }
+
+  .section-lead {
+    @apply mx-auto mt-4 max-w-2xl text-[0.95rem] text-muted-foreground sm:mt-5 sm:text-base md:text-lg;
+  }
+
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-luxury px-6 py-3 text-sm font-semibold text-ink shadow-luxury transition-all duration-300 hover:-translate-y-0.5 hover:shadow-glow active:translate-y-0 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60;
+  }
+
+  .btn-outline-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 border-gold/60 px-6 py-3 text-sm font-semibold transition-all duration-300 hover:border-gold hover:bg-gold/10 active:scale-[0.97];
+  }
+
+  .btn-dark {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-ink px-6 py-3 text-sm font-semibold text-white transition-all duration-300 hover:bg-ink/90 active:scale-[0.97];
+  }
+
+  .btn-whatsapp {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-whatsapp px-6 py-3 text-sm font-semibold text-white transition-all duration-300 hover:brightness-95 active:scale-[0.97];
+  }
+
+  .card-lux {
+    @apply overflow-hidden rounded-3xl border border-border bg-card shadow-card transition-all duration-500 hover:-translate-y-1 hover:shadow-elegant active:scale-[0.99];
+  }
+
+  .glass {
+    @apply border border-white/15 bg-white/10 backdrop-blur-md;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  /* Swipeable row of cards on phones, a normal grid from md up (see <Rail>). */
+  .rail {
+    @apply no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 pt-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:snap-none md:overflow-visible md:px-0 md:pb-0 md:pt-0;
+  }
+  .rail > * {
+    @apply w-[84%] shrink-0 snap-start sm:w-[60%] md:w-auto;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .prose-lux {
+    @apply text-[1.05rem] leading-8 text-foreground/85;
+  }
+  .prose-lux h2 {
+    @apply mb-4 mt-10 text-3xl font-bold text-foreground;
+  }
+  .prose-lux h3 {
+    @apply mb-3 mt-8 text-2xl font-semibold text-foreground;
+  }
+  .prose-lux p {
+    @apply my-4;
+  }
+  .prose-lux ul {
+    @apply my-4 list-disc space-y-2 ps-6;
+  }
+  .prose-lux ol {
+    @apply my-4 list-decimal space-y-2 ps-6;
+  }
+  .prose-lux a {
+    @apply font-medium text-gold-dark underline underline-offset-4;
+  }
+  .prose-lux strong {
+    @apply font-semibold text-foreground;
+  }
+  .prose-lux img {
+    @apply my-6 rounded-2xl;
+  }
+  .prose-lux blockquote {
+    @apply my-6 border-s-4 border-gold ps-5 italic text-muted-foreground;
+  }
+  .prose-lux table {
+    @apply my-6 w-full border-collapse text-sm;
+  }
+  .prose-lux th,
+  .prose-lux td {
+    @apply border border-border px-3 py-2 text-start;
+  }
+  .prose-lux th {
+    @apply bg-secondary font-semibold;
+  }
+  .prose-lux h4 {
+    @apply mb-2 mt-6 text-xl font-semibold text-foreground;
+  }
+  .prose-lux hr {
+    @apply my-10 border-border;
+  }
+  .prose-lux u {
+    @apply underline-offset-4;
+  }
+  /* Wide tables scroll inside the article instead of widening the page. */
+  .prose-lux .tableWrapper {
+    @apply my-6 overflow-x-auto;
+  }
+  .prose-lux .tableWrapper table {
+    @apply my-0;
+  }
+  .prose-lux th p,
+  .prose-lux td p {
+    @apply my-0;
+  }
+  .prose-lux div[data-youtube-video] {
+    @apply my-6;
+  }
+  .prose-lux iframe {
+    @apply aspect-video h-auto w-full rounded-2xl border-0;
+  }
+  .prose-lux img.ProseMirror-selectednode,
+  .prose-lux div[data-youtube-video].ProseMirror-selectednode iframe {
+    @apply outline outline-2 outline-offset-2 outline-gold;
+  }
+  .prose-lux .selectedCell {
+    @apply bg-gold/15;
+  }
+}

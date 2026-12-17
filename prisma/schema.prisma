@@ -1,0 +1,437 @@
+// Boganti: public site content, booking requests and admin users.
+//
+// English lives in the regular columns. Arabic is stored per row in the
+// `translations` JSON column as { "ar": { field: value } } and falls back to
+// English for anything left empty (see lib/i18n-content.ts).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Admin users
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         UserRole  @default(ADMIN)
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  auditLogs AuditLog[]
+
+  @@map("users")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  userEmail String
+  action    String // create | update | delete | login | status
+  entity    String // vehicle, package, lead, settings, ...
+  entityId  String?
+  summary   String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ---------------------------------------------------------------------------
+// Site settings (key/value) and per-page content documents
+// ---------------------------------------------------------------------------
+
+model Setting {
+  key       String   @id
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+
+/// One editable document per public page (hero, stats, section headings,
+/// "why choose us" lists, galleries...). `data` is English, `dataAr` holds
+/// Arabic overrides with the same shape.
+model PageContent {
+  key       String   @id
+  data      Json
+  dataAr    Json     @default("{}")
+  updatedAt DateTime @updatedAt
+
+  @@map("page_contents")
+}
+
+/// Title, description and indexing for each public URL.
+model PageMeta {
+  path         String   @id
+  title        String
+  description  String
+  keywords     String   @default("")
+  ogImage      String?
+  noindex      Boolean  @default(false)
+  translations Json     @default("{}")
+  updatedAt    DateTime @updatedAt
+
+  @@map("page_meta")
+}
+
+// ---------------------------------------------------------------------------
+// Fleet
+// ---------------------------------------------------------------------------
+
+model VehicleCategory {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  /// Text on the home page category card.
+  homeDescription String?  @db.Text
+  /// Shorter text on the /car-rental category card.
+  cardDescription String?  @db.Text
+  image           String?
+  brands          String[]
+  /// Shown as "45 vehicles"; free text so "20+" works too.
+  vehicleCount    String?
+  /// "From AED 300/day"
+  fromPrice       Int?
+  /// Highlighted on /car-rental and as the large card on the home page.
+  featured        Boolean  @default(false)
+  /// Vehicle whose photos and price fill the large home card.
+  heroVehicleSlug String?
+  /// Shown in the car rental menus and category grids (off-road is not).
+  listed          Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  isPublished     Boolean  @default(true)
+  translations    Json     @default("{}")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  vehicles Vehicle[]
+
+  @@index([isPublished, sortOrder])
+  @@map("vehicle_categories")
+}
+
+model Vehicle {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  name           String
+  brand          String?
+  /// e.g. "The Ultimate Statement"
+  tagline        String?
+  /// e.g. "Executive SUV", "Supercar"
+  typeLabel      String?
+  /// e.g. "Most Popular", "Flagship"
+  badge          String?
+  description    String?  @db.Text
+  images         String[]
+  /// Short clip shown on the desert safari page (buggies).
+  video          String?
+  seats          Int?
+  bags           Int?
+  horsepower     Int?
+  /// "2.9s" (0-100 km/h)
+  acceleration   String?
+  /// "325 km/h"
+  topSpeed       String?
+  engine         String?
+  transmission   String?
+  fuelType       String?
+  year           Int?
+  pricePerHour   Int?
+  pricePerDay    Int?
+  price30Min     Int?
+  price60Min     Int?
+  /// Three short lines on cards.
+  highlights     String[]
+  /// Full feature list on the detail page.
+  features       String[]
+  /// Featured on the home page fleet section.
+  showOnHome     Boolean  @default(false)
+  featured       Boolean  @default(false)
+  available      Boolean  @default(true)
+  isPublished    Boolean  @default(true)
+  sortOrder      Int      @default(0)
+  seoTitle       String?
+  seoDescription String?
+  translations   Json     @default("{}")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  categories VehicleCategory[]
+  leads      Lead[]
+
+  @@index([isPublished, sortOrder])
+  @@map("vehicles")
+}
+
+// ---------------------------------------------------------------------------
+// Tours, packages and experiences
+// ---------------------------------------------------------------------------
+
+/// Every priced experience on the site. `placements` says which page sections
+/// show it (see lib/placements.ts), so one package can appear in several.
+model Package {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  title        String
+  /// "The Ultimate Arabian Night", "4 Hours of Pure Adrenaline"
+  tagline      String?
+  description  String?  @db.Text
+  badge        String?
+  /// Filter tab on /travel-packages: morning | evening | overnight | adventure | vip | family
+  filterTag    String?
+  difficulty   String?
+  rating       Float?
+  reviewCount  Int?
+  duration     String?
+  timeWindow   String?
+  groupSize    String?
+  /// Vehicle used, e.g. "Mercedes G63 AMG"
+  vehicleLabel String?
+  highlights   String[]
+  inclusions   String[]
+  itinerary    String[]
+  price        Int?
+  oldPrice     Int?
+  /// "/ person", "/ group", "per vehicle (2 persons)"
+  priceUnit    String?
+  /// Price text used instead of the number, e.g. "From AED 1,200"
+  priceLabel   String?
+  image        String?
+  placements   String[]
+  featured     Boolean  @default(false)
+  isPublished  Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  translations Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  leads Lead[]
+
+  @@index([isPublished, sortOrder])
+  @@map("packages")
+}
+
+model TransferClass {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  icon         String   @default("🚗")
+  name         String
+  vehicles     String
+  description  String?
+  passengers   Int      @default(3)
+  luggage      Int      @default(3)
+  features     String[]
+  price        Int
+  featured     Boolean  @default(false)
+  isPublished  Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  translations Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  leads Lead[]
+
+  @@map("transfer_classes")
+}
+
+// ---------------------------------------------------------------------------
+// Editorial
+// ---------------------------------------------------------------------------
+
+model Testimonial {
+  id           String   @id @default(cuid())
+  authorName   String
+  location     String?
+  /// Emoji flag or a letter shown in the avatar circle.
+  avatar       String?
+  rating       Int      @default(5)
+  body         String   @db.Text
+  /// "Lamborghini Huracán"
+  vehicleLabel String?
+  /// luxury-cars | desert-safari | ...
+  placements   String[]
+  isPublished  Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  translations Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("testimonials")
+}
+
+model BlogPost {
+  id             String    @id @default(cuid())
+  slug           String    @unique
+  title          String
+  excerpt        String    @db.Text
+  /// HTML from the editor.
+  content        String    @db.Text
+  coverImage     String?
+  category       String
+  author         String
+  readMinutes    Int       @default(5)
+  featured       Boolean   @default(false)
+  isPublished    Boolean   @default(true)
+  publishedAt    DateTime  @default(now())
+  seoTitle       String?
+  seoDescription String?
+  translations   Json      @default("{}")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([isPublished, publishedAt])
+  @@map("blog_posts")
+}
+
+/// Free pages served at /{slug}: terms, privacy policy, ...
+model Page {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  title          String
+  content        String   @db.Text
+  isPublished    Boolean  @default(true)
+  showInFooter   Boolean  @default(true)
+  seoTitle       String?
+  seoDescription String?
+  translations   Json     @default("{}")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("pages")
+}
+
+model Faq {
+  id           String   @id @default(cuid())
+  question     String
+  answer       String   @db.Text
+  /// Page paths the question is shown on, e.g. "/booking".
+  placements   String[]
+  isPublished  Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  translations Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("faqs")
+}
+
+model Media {
+  id        String   @id @default(cuid())
+  url       String   @unique
+  name      String
+  mime      String
+  size      Int
+  alt       String?
+  createdAt DateTime @default(now())
+
+  @@map("media")
+}
+
+model Redirect {
+  id          String    @id @default(cuid())
+  source      String    @unique
+  destination String
+  permanent   Boolean   @default(true)
+  isActive    Boolean   @default(true)
+  hits        Int       @default(0)
+  lastHitAt   DateTime?
+  note        String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([isActive])
+  @@map("redirects")
+}
+
+// ---------------------------------------------------------------------------
+// Booking requests and newsletter
+// ---------------------------------------------------------------------------
+
+enum LeadType {
+  CAR
+  BUGGY
+  PACKAGE
+  TRANSFER
+  CUSTOM
+  CONTACT
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  SPAM
+}
+
+model Lead {
+  id              String     @id @default(cuid())
+  type            LeadType
+  status          LeadStatus @default(NEW)
+  name            String
+  phone           String
+  email           String?
+  nationality     String?
+  /// What the visitor asked about, as shown when they sent it.
+  itemLabel       String?
+  vehicleId       String?
+  packageId       String?
+  transferClassId String?
+  /// hourly | daily | weekly | 30min | 60min | one-way | return
+  rentalType      String?
+  startDate       DateTime?  @db.Date
+  endDate         DateTime?  @db.Date
+  pickupTime      String?
+  returnTime      String?
+  pickupLocation  String?
+  dropoffLocation String?
+  guests          Int?
+  flightNumber    String?
+  paymentMethod   String?
+  message         String?    @db.Text
+  /// Estimate shown to the visitor (AED), for reference.
+  estimate        Int?
+  /// Internal notes from the team.
+  notes           String?    @db.Text
+  pageUrl         String?
+  locale          String     @default("en")
+  ipHash          String?
+  userAgent       String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  vehicle       Vehicle?       @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  package       Package?       @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  transferClass TransferClass? @relation(fields: [transferClassId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@map("leads")
+}
+
+model Subscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  locale    String   @default("en")
+  createdAt DateTime @default(now())
+
+  @@map("subscribers")
+}
