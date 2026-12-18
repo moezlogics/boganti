@@ -2,7 +2,7 @@
 //   pm2 startOrReload ecosystem.config.js && pm2 save
 // One instance only: the booking rate limiter and the page cache live in memory.
 //
-// The port comes from PORT in .env (default 3141). Next.js does not read PORT
+// The port comes from PORT in .env (default 3142). Next.js does not read PORT
 // from .env itself, so it is passed here. Only PORT is read: everything else
 // stays in .env, which Next.js loads at start, so editing .env and running
 // `pm2 restart boganti` is enough.
@@ -27,7 +27,7 @@ module.exports = {
       exec_mode: "fork",
       env: {
         NODE_ENV: "production",
-        PORT: portFromEnvFile() || process.env.PORT || 3141,
+        PORT: portFromEnvFile() || process.env.PORT || 3142,
       },
       max_memory_restart: "900M",
       error_file: "./logs/err.log",
