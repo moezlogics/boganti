@@ -131,15 +131,28 @@ No output means nothing to fix. Otherwise change those links in the admin. Also 
 
 ## 2. Updating the site
 
-Upload the new code over the old (or `git pull` if the server uses git), but keep `.env`. Then, as `boganti`:
+Push the changes to GitHub (`main`), then on the server run one script as `boganti`:
 
 ```bash
-cd ~/htdocs/boganti.com
-npm ci --include=dev || npm install --include=dev
-npx prisma migrate deploy
-npm run build
-pm2 reload boganti
+su - boganti
+bash ~/update-boganti.sh
 ```
+
+`~/update-boganti.sh` is a copy of [`scripts/update-live.sh`](../scripts/update-live.sh). It lives outside the site folder, because the script replaces the files in that folder. To put it on the server the first time (and after it changes):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/moezlogics/boganti/main/scripts/update-live.sh -o ~/update-boganti.sh
+```
+
+The script:
+
+1. makes the site folder an exact copy of GitHub `main`. It also works when the folder came from a zip and has no git yet, and when a plain `git pull` is blocked by files that were changed on the server. `.env`, `node_modules`, `.next` and the uploads folder are not in git, so they stay;
+2. runs `npm ci`, `npx prisma migrate deploy` and `npm run build`;
+3. reloads (or starts) the `boganti` PM2 process and checks `/api/health` on the site's port.
+
+It stops with a message saying what to fix when something is wrong: run as the wrong user, files owned by root, `.env` missing, or the port held by a PM2 that root started.
+
+Do not edit code on the server: the next update replaces it. Change it locally, push, run the script.
 
 Content that admins edit (texts, vehicles, prices, photos) lives in the database and `UPLOAD_DIR`. A deploy never touches it.
 
