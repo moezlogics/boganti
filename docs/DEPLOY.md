@@ -19,7 +19,7 @@ This guide covers the Boganti website (Next.js 16) and its admin panel at `/admi
 
 ## The rules that prevent most problems
 
-1. **Do everything as the site user `boganti`, never as root.** Run `npm`, `npx prisma` and `pm2` as that user (`su - boganti` from root). If a command runs as root, root owns the files it creates, later the site user cannot overwrite them, and Prisma fails with `EACCES: permission denied`. See [troubleshooting](#troubleshooting).
+1. **Updates and PM2 run as root, through the update script.** Since 19 Dec 2026 the site runs under root's PM2 (service `pm2-root`), and every update is `bash /root/update-boganti.sh` as root (see [section 2](#2-updating-the-site)). The script takes ownership of the folder while it installs and builds, then gives it back to `boganti` so CloudPanel's file manager keeps working. Do not start the site from the `boganti` user's PM2 as well: two PM2s fight over port 3142. Sections 1.4–1.5 below describe the first setup, which used the site user.
 2. **Migrate before you build.** Run `npx prisma migrate deploy` first, then `npm run build`. The build reads the database, so it fails or bakes in stale pages if a new column is missing.
 3. **Migrations are code.** `prisma/migrations/**/migration.sql` ships with the code. Never delete or edit a migration that has already run in production.
 4. **Install with dev packages.** The build needs them: `npm ci --include=dev`. If `npm ci` fails because the server's npm is older than the one that wrote `package-lock.json`, use `npm install --include=dev`.
@@ -74,6 +74,8 @@ npm run build
 There is no seed step: the database already holds all the content.
 
 ### 1.5 Start with PM2, and after every reboot
+
+> This was the first setup (PM2 as `boganti`). The update script in section 2 now moves the site to root's PM2 and removes the crontab line below.
 
 ```bash
 command -v pm2 || npm install -g pm2
@@ -131,26 +133,29 @@ No output means nothing to fix. Otherwise change those links in the admin. Also 
 
 ## 2. Updating the site
 
-Push the changes to GitHub (`main`), then on the server run one script as `boganti`:
+Push the changes to GitHub (`main`), then on the server, **as root**:
 
 ```bash
-su - boganti
-bash ~/update-boganti.sh
+bash /root/update-boganti.sh
 ```
 
-`~/update-boganti.sh` is a copy of [`scripts/update-live.sh`](../scripts/update-live.sh). It lives outside the site folder, because the script replaces the files in that folder. To put it on the server the first time (and after it changes):
+`/root/update-boganti.sh` is a copy of [`scripts/update-live.sh`](../scripts/update-live.sh). It lives outside the site folder, because the script replaces the files in that folder. To put it on the server the first time (and after the script itself changes), as root:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/moezlogics/boganti/main/scripts/update-live.sh -o ~/update-boganti.sh
+curl -fsSL https://raw.githubusercontent.com/moezlogics/boganti/main/scripts/update-live.sh -o /root/update-boganti.sh
 ```
 
 The script:
 
-1. makes the site folder an exact copy of GitHub `main`. It also works when the folder came from a zip and has no git yet, and when a plain `git pull` is blocked by files that were changed on the server. `.env`, `node_modules`, `.next` and the uploads folder are not in git, so they stay;
-2. runs `npm ci`, `npx prisma migrate deploy` and `npm run build`;
-3. reloads (or starts) the `boganti` PM2 process and checks `/api/health` on the site's port.
+1. checks that root has Node.js 20.9 or newer (root's own, or the one `boganti` installed with nvm);
+2. makes the site folder an exact copy of GitHub `main`. It also works when the folder came from a zip and has no git yet, and when a plain `git pull` is blocked by files that were changed on the server. `.env`, `node_modules`, `.next` and the uploads folder are not in git, so they stay;
+3. runs `npm ci`, `npx prisma migrate deploy` and `npm run build`;
+4. stops the old `boganti`-user PM2 (and its `@reboot` crontab line) if it still runs, then reloads or starts the site in root's PM2 and sets it to start after a reboot (`pm2-root` service);
+5. gives the folder back to `boganti` and checks `/api/health` on the site's port.
 
-It stops with a message saying what to fix when something is wrong: run as the wrong user, files owned by root, `.env` missing, or the port held by a PM2 that root started.
+It stops with a red **STOP** message saying what to fix when something is wrong: not run as root, `.env` missing, Node.js too old, GitHub not reachable, or the site not answering.
+
+Useful commands, as root: `pm2 status`, `pm2 logs boganti --lines 50`, `pm2 restart boganti`.
 
 Do not edit code on the server: the next update replaces it. Change it locally, push, run the script.
 

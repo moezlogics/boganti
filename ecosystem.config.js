@@ -1,5 +1,5 @@
-// PM2 process file. Start it as the CloudPanel site user (never root):
-//   pm2 startOrReload ecosystem.config.js && pm2 save
+// PM2 process file. On the server it runs under root's PM2, started by
+// scripts/update-live.sh (or by hand, as root: pm2 startOrReload ecosystem.config.js && pm2 save)
 // One instance only: the booking rate limiter and the page cache live in memory.
 //
 // The port comes from PORT in .env (default 3142). Next.js does not read PORT
