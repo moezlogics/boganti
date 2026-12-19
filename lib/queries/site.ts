@@ -5,6 +5,7 @@ import { TAGS } from "@/lib/cache";
 import { parseSettings, type SiteSettings } from "@/lib/settings";
 import { overlay, withDefaults, type Locale } from "@/lib/i18n-content";
 import { PAGE_DEFAULTS, type PageKey, type PageContentOf } from "@/lib/content/pages";
+import { ADDED_AR } from "@/lib/content/added-ar";
 
 export const getSiteSettings = unstable_cache(
   async (): Promise<SiteSettings> => {
@@ -38,7 +39,7 @@ export async function getPageContent<K extends PageKey>(key: K, locale: Locale):
     stored = null;
   }
   const en = withDefaults(defaults, stored?.data);
-  return locale === "ar" ? overlay(en, stored?.dataAr) : en;
+  return locale === "ar" ? overlay(overlay(en, ADDED_AR[key]), stored?.dataAr) : en;
 }
 
 export const getPageMeta = unstable_cache(

@@ -10,6 +10,7 @@ import { breadcrumbSchema, itemListSchema } from "@/lib/schema";
 import { mediaUrl } from "@/lib/url";
 import { money } from "@/lib/utils";
 import { formatPhone, telLink } from "@/lib/whatsapp";
+import { listingLinks } from "@/lib/listing-contact";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { JsonLd } from "@/components/site/JsonLd";
 import { CtaBand, FeatureGrid, HeroButtons, Marquee, Stats, bookingHref, Rail } from "@/components/site/blocks";
@@ -47,6 +48,7 @@ export default async function LuxuryCarsPage({ params }: Props) {
   ]);
   const featured = (await getVehicle(c.hero.featuredVehicleSlug, locale)) ?? cars[0];
   const tel = telLink(settings.PHONE);
+  const links = listingLinks(settings);
 
   return (
     <>
@@ -161,6 +163,7 @@ export default async function LuxuryCarsPage({ params }: Props) {
               pricePerDay: v.pricePerDay,
               pricePerHour: v.pricePerHour,
               features: v.features,
+              whatsapp: links.vehicle(v),
             }))}
           />
         </div>
@@ -172,7 +175,7 @@ export default async function LuxuryCarsPage({ params }: Props) {
           <SectionHeading eyebrow={c.packages.eyebrow} title={c.packages.title} text={c.packages.text} />
           <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-3">
             {packages.map((p) => (
-              <PackageCard key={p.slug} p={p} bookLabel={c.packages.buttonLabel} showImage={false} />
+              <PackageCard key={p.slug} p={p} bookLabel={c.packages.buttonLabel} showImage={false} whatsapp={links.pkg(p)} />
             ))}
           </div>
         </div>

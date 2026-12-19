@@ -2,6 +2,8 @@
  * Arabic for every page document. Same shape as lib/content/pages.ts; only
  * text is given (images, prices and switches always come from English).
  */
+import { ADDED_AR } from "../../lib/content/added-ar";
+
 export const CONTENT_AR: Record<string, unknown> = {
   global: {
     header: { badgeLabel: "مركبة فاخرة", bookLabel: "احجز الآن" },
@@ -22,6 +24,7 @@ export const CONTENT_AR: Record<string, unknown> = {
   },
 
   home: {
+    ...ADDED_AR.home,
     hero: {
       eyebrow: "الوجهة الأولى للتأجير الفاخر في دبي",
       title: "بوغانتي",

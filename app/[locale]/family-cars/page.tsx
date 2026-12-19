@@ -10,6 +10,7 @@ import { breadcrumbSchema, itemListSchema } from "@/lib/schema";
 import { mediaUrl } from "@/lib/url";
 import { money, percentOff } from "@/lib/utils";
 import { waLink } from "@/lib/whatsapp";
+import { listingLinks } from "@/lib/listing-contact";
 import { Rich } from "@/components/site/Rich";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { JsonLd } from "@/components/site/JsonLd";
@@ -37,6 +38,7 @@ export default async function FamilyCarsPage({ params }: Props) {
     getTranslations("nav"),
   ]);
   const wa = waLink(settings.WHATSAPP, settings.WHATSAPP_MESSAGE);
+  const links = listingLinks(settings);
   const ds = c.desertSafari;
   const safariPkg = packages.find((p) => p.slug === "private-desert-vip-safari");
   const off = percentOff(ds.price, ds.oldPrice);
@@ -73,7 +75,7 @@ export default async function FamilyCarsPage({ params }: Props) {
           <SectionHeading eyebrow={c.fleet.eyebrow} title={c.fleet.title} text={c.fleet.text} dark />
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {cars.map((v) => (
-              <VehicleCard key={v.slug} v={v} dark />
+              <VehicleCard key={v.slug} v={v} dark whatsapp={links.vehicle(v)} />
             ))}
           </div>
         </div>
@@ -122,7 +124,7 @@ export default async function FamilyCarsPage({ params }: Props) {
           <Rail className="md:grid-cols-2 md:gap-6">
             {packages.map((p) => (
               <div key={p.slug} className="flex flex-col">
-                <PackageCard p={p} bookLabel={c.packages.buttonLabel} moreLabel={c.packages.moreIncludedLabel} maxIncludes={4} className="flex-1" />
+                <PackageCard p={p} bookLabel={c.packages.buttonLabel} moreLabel={c.packages.moreIncludedLabel} maxIncludes={4} className="flex-1" whatsapp={links.pkg(p)} />
                 {p.itinerary.length > 0 && (
                   <ol className="-mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-b-3xl border border-t-0 border-border bg-card px-6 pb-5 pt-8 text-xs text-muted-foreground">
                     <MapPin className="h-3.5 w-3.5 text-gold" aria-hidden />

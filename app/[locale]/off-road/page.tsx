@@ -3,7 +3,8 @@ import Link from "next/link";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Check, Flame, Star } from "lucide-react";
 import type { Locale } from "@/lib/i18n-content";
-import { getPageContent } from "@/lib/queries/site";
+import { getPageContent, getSiteSettings } from "@/lib/queries/site";
+import { listingLinks } from "@/lib/listing-contact";
 import { getPackages } from "@/lib/queries/catalog";
 import { buildMetadata } from "@/lib/seo";
 import { breadcrumbSchema, packageSchema } from "@/lib/schema";
@@ -30,7 +31,8 @@ export default async function OffRoadPage({ params }: Props) {
   const { locale: l } = await params;
   setRequestLocale(l);
   const locale = l as Locale;
-  const [c, tours, nav] = await Promise.all([getPageContent("off-road", locale), getPackages(locale, "offroad-tours"), getTranslations("nav")]);
+  const [c, tours, nav, settings] = await Promise.all([getPageContent("off-road", locale), getPackages(locale, "offroad-tours"), getTranslations("nav"), getSiteSettings()]);
+  const links = listingLinks(settings);
   const m = c.maverick;
   const md = c.media;
   const maverickPkg = tours.find((p) => p.slug === "maverick-r-experience");
@@ -237,7 +239,7 @@ export default async function OffRoadPage({ params }: Props) {
           <SectionHeading eyebrow={c.tours.eyebrow} title={c.tours.title} text={c.tours.text} />
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {tours.map((p) => (
-              <PackageCard key={p.slug} p={p} />
+              <PackageCard key={p.slug} p={p} whatsapp={links.pkg(p)} />
             ))}
           </div>
         </div>

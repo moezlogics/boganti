@@ -161,7 +161,7 @@ export function ResourceForm({ resource, id, presets }: { resource: string; id: 
       case "select":
         control = (
           <select id={fid} value={String(v ?? "")} onChange={(e) => set(f.name, e.target.value)} className={cn(inputClass, "h-10")}>
-            <option value="">—</option>
+            <option value="">{f.emptyLabel ?? "—"}</option>
             {f.options?.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}

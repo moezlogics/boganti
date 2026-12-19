@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ArrowLeft, Check, Fuel, Gauge, Luggage, Settings2, Shield, Timer, Users, Zap, CalendarDays, Cog } from "lucide-react";
+import { ArrowLeft, Check, Fuel, Gauge, Luggage, Phone, Settings2, Shield, Timer, Users, Zap, CalendarDays, Cog } from "lucide-react";
 import type { Locale } from "@/lib/i18n-content";
 import { getSiteSettings } from "@/lib/queries/site";
 import { getAllVehicleSlugs, getVehicle, getVehicles } from "@/lib/queries/catalog";
@@ -9,7 +9,8 @@ import { buildMetadata, plainText } from "@/lib/seo";
 import { breadcrumbSchema, vehicleSchema } from "@/lib/schema";
 import { mediaUrl } from "@/lib/url";
 import { money } from "@/lib/utils";
-import { waLink } from "@/lib/whatsapp";
+import { formatPhone } from "@/lib/whatsapp";
+import { listingLinks } from "@/lib/listing-contact";
 import { JsonLd } from "@/components/site/JsonLd";
 import { SocialIcon } from "@/components/site/SocialIcon";
 import { Breadcrumbs, bookingHref } from "@/components/site/blocks";
@@ -58,7 +59,9 @@ export default async function VehiclePage({ params }: Props) {
   const isBuggy = !!(v.price30Min || v.price60Min);
   const cat = v.categories.find((c) => c.slug !== "off-road") ?? v.categories[0];
   const related = all.filter((x) => x.slug !== v.slug && x.categories.some((c) => v.categories.some((d) => d.slug === c.slug))).slice(0, 4);
-  const wa = waLink(settings.WHATSAPP, `${settings.WHATSAPP_MESSAGE ? settings.WHATSAPP_MESSAGE + " " : ""}${v.name}`);
+  const links = listingLinks(settings);
+  const wa = links.vehicle(v);
+  const tel = links.call;
   const backHref = isBuggy ? "/desert-safari#buggies" : cat ? `/${cat.slug}` : "/car-rental";
 
   const specs = [
@@ -147,14 +150,26 @@ export default async function VehiclePage({ params }: Props) {
                   ))}
               </div>
 
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <Link href={bookingHref(isBuggy ? "buggy" : "car", v.slug)} className="btn-gold flex-1 py-4 text-base">
+              <div className="mt-6 grid gap-3">
+                <Link href={bookingHref(isBuggy ? "buggy" : "car", v.slug)} className="btn-gold w-full py-4 text-base">
                   {t("bookNow")}
                 </Link>
-                {wa && (
-                  <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-whatsapp flex-1 py-4 text-base">
-                    <SocialIcon network="WhatsApp" className="h-5 w-5" /> {t("whatsapp")}
-                  </a>
+                {(wa || tel) && (
+                  <div className="flex gap-3">
+                    {wa && (
+                      <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-whatsapp flex-1 py-3.5 text-base">
+                        <SocialIcon network="WhatsApp" className="h-5 w-5" /> {t("whatsapp")}
+                      </a>
+                    )}
+                    {tel && (
+                      <a href={tel} className="btn-dark flex-1 py-3.5 text-base">
+                        <Phone className="h-5 w-5" /> {t("call")}
+                        <span className="hidden xl:inline" dir="ltr">
+                          {formatPhone(settings.PHONE)}
+                        </span>
+                      </a>
+                    )}
+                  </div>
                 )}
               </div>
               {!isBuggy && (
@@ -219,7 +234,7 @@ export default async function VehiclePage({ params }: Props) {
             <h2 className="mb-8 font-display text-3xl font-bold">{tv("related")}</h2>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {related.map((r) => (
-                <VehicleCard key={r.slug} v={r} />
+                <VehicleCard key={r.slug} v={r} whatsapp={links.vehicle(r)} />
               ))}
             </div>
           </div>
@@ -231,6 +246,7 @@ export default async function VehiclePage({ params }: Props) {
         bookHref={bookingHref(isBuggy ? "buggy" : "car", v.slug)}
         bookLabel={t("bookNow")}
         whatsapp={wa}
+        call={tel}
       />
     </>
   );

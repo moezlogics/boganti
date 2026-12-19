@@ -10,6 +10,7 @@ import { breadcrumbSchema } from "@/lib/schema";
 import { mediaUrl } from "@/lib/url";
 import { money } from "@/lib/utils";
 import { waLink } from "@/lib/whatsapp";
+import { listingLinks } from "@/lib/listing-contact";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { JsonLd } from "@/components/site/JsonLd";
 import { SocialIcon } from "@/components/site/SocialIcon";
@@ -37,6 +38,7 @@ export default async function LargeVehiclesPage({ params }: Props) {
     getTranslations("nav"),
   ]);
   const wa = waLink(settings.WHATSAPP, settings.WHATSAPP_MESSAGE);
+  const links = listingLinks(settings);
   const others = categories.filter((x) => x.slug !== "large-vehicles");
 
   return (
@@ -58,7 +60,7 @@ export default async function LargeVehiclesPage({ params }: Props) {
           {cars.length > 0 ? (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {cars.map((v) => (
-                <VehicleCard key={v.slug} v={v} />
+                <VehicleCard key={v.slug} v={v} whatsapp={links.vehicle(v)} />
               ))}
             </div>
           ) : (

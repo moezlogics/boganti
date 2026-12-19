@@ -30,6 +30,8 @@ export type FieldDef = {
   required?: boolean;
   hint?: string;
   options?: readonly { value: string; label: string }[];
+  /** Text of the empty choice of a select (default "—"). */
+  emptyLabel?: string;
   /** Section heading in the form. */
   section?: string;
   /** Full width in the two-column form grid. */
@@ -59,6 +61,19 @@ export type ResourceDef = {
   /** Filters shown above the list. */
   filters?: { field: string; label: string; options: readonly { value: string; label: string }[]; array?: boolean }[];
 };
+
+/** Per-listing WhatsApp button; empty follows Admin → Site settings → Contact. */
+const whatsappField = (what: string): FieldDef => ({
+  name: "whatsappButton",
+  label: "WhatsApp button",
+  type: "select",
+  options: [
+    { value: "show", label: "Show" },
+    { value: "hide", label: "Hide" },
+  ],
+  emptyLabel: "Site default (Site settings → Contact)",
+  hint: `Show or hide the WhatsApp button for this ${what}, whatever the site-wide setting is.`,
+});
 
 const aed = (v: unknown) => (typeof v === "number" ? `AED ${v.toLocaleString("en-US")}` : "");
 
@@ -115,7 +130,8 @@ export const RESOURCES: ResourceDef[] = [
       { name: "isPublished", label: "Show on website", type: "boolean", section: "Visibility" },
       { name: "available", label: "Available now", type: "boolean" },
       { name: "featured", label: "Featured", type: "boolean" },
-      { name: "showOnHome", label: "Show in the home page fleet", type: "boolean" },
+      { name: "showOnHome", label: "Show in the home page off-road fleet", type: "boolean", hint: "Cars always show in the home page car list; this adds a vehicle to the off-road fleet section further down." },
+      whatsappField("vehicle"),
       { name: "sortOrder", label: "Sort order", type: "number", hint: "Lower numbers come first." },
       { name: "seoTitle", label: "SEO title", type: "text", section: "Search engines", wide: true },
       { name: "seoDescription", label: "SEO description", type: "textarea", wide: true },
@@ -190,6 +206,7 @@ export const RESOURCES: ResourceDef[] = [
       { name: "itinerary", label: "Itinerary stops", type: "strings", wide: true },
       { name: "featured", label: "Featured", type: "boolean", section: "Visibility" },
       { name: "isPublished", label: "Published", type: "boolean" },
+      whatsappField("tour or package"),
       { name: "sortOrder", label: "Sort order", type: "number" },
     ],
   },

@@ -2,16 +2,32 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Check, Share2 } from "lucide-react";
+import { Check, Phone, Share2 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { SocialIcon } from "./SocialIcon";
 
 /** Floating price + Book bar on phones (replaces the tab bar on detail pages). */
-export function StickyBookBar({ price, unit, bookHref, bookLabel, whatsapp }: { price?: string | null; unit?: string; bookHref: string; bookLabel: string; whatsapp?: string | null }) {
+export function StickyBookBar({
+  price,
+  unit,
+  bookHref,
+  bookLabel,
+  whatsapp,
+  call,
+}: {
+  price?: string | null;
+  unit?: string;
+  bookHref: string;
+  bookLabel: string;
+  whatsapp?: string | null;
+  call?: string | null;
+}) {
   const t = useTranslations("common");
+  const both = !!(call && whatsapp);
+  const round = both ? "h-11 w-11" : "h-12 w-12";
   return (
-    <div className="fixed inset-x-3 bottom-[calc(0.6rem+env(safe-area-inset-bottom))] z-40 flex h-16 items-center gap-2 rounded-[26px] bg-ink/95 pe-2 ps-5 text-white shadow-float ring-1 ring-white/10 backdrop-blur-xl md:hidden">
+    <div className={cn("fixed inset-x-3 bottom-[calc(0.6rem+env(safe-area-inset-bottom))] z-40 flex h-16 items-center rounded-[26px] bg-ink/95 pe-2 text-white shadow-float ring-1 ring-white/10 backdrop-blur-xl md:hidden", both ? "gap-1.5 ps-4" : "gap-2 ps-5")}>
       <div className="min-w-0 flex-1 leading-tight">
         {price ? (
           <>
@@ -23,13 +39,18 @@ export function StickyBookBar({ price, unit, bookHref, bookLabel, whatsapp }: { 
           </>
         ) : null}
       </div>
+      {call && (
+        <a href={call} aria-label={t("call")} className={cn("grid shrink-0 place-items-center rounded-full bg-white/10 text-white ring-1 ring-white/15 active:scale-95", round)}>
+          <Phone className="h-5 w-5" />
+        </a>
+      )}
       {whatsapp && (
-        <a href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label={t("whatsapp")} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-whatsapp text-white active:scale-95">
+        <a href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label={t("whatsapp")} className={cn("grid shrink-0 place-items-center rounded-full bg-whatsapp text-white active:scale-95", round)}>
           <SocialIcon network="WhatsApp" className="h-5 w-5" />
         </a>
       )}
-      <Link href={bookHref} className="btn-gold h-12 shrink-0 rounded-full px-6 py-0 text-[0.95rem]">
-        {bookLabel}
+      <Link href={bookHref} className={cn("btn-gold h-12 shrink-0 rounded-full py-0 text-[0.95rem]", both ? "px-5" : "px-6")}>
+        {both ? t("book") : bookLabel}
       </Link>
     </div>
   );

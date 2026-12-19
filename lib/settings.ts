@@ -29,6 +29,13 @@ export const SETTING_FIELDS = {
   OPEN_24_7: { group: "contact", label: "Open 24/7", type: "boolean" },
   OPENING_HOURS: { group: "contact", label: "Opening hours when not 24/7, e.g. Mon–Sun 08:00–22:00", type: "text" },
   WHATSAPP_MESSAGE: { group: "contact", label: "Default WhatsApp message", type: "textarea" },
+  LISTING_WHATSAPP: { group: "contact", label: "WhatsApp button on vehicles and tours (each one can override this)", type: "boolean" },
+  LISTING_CALL: { group: "contact", label: "Call button on vehicle pages", type: "boolean" },
+  WHATSAPP_LISTING_MESSAGE: {
+    group: "contact",
+    label: "WhatsApp message from a vehicle or tour ({name}, {price} and {link} are filled in)",
+    type: "textarea",
+  },
 
   // Social
   SOCIAL_INSTAGRAM: { group: "social", label: "Instagram URL", type: "url" },
@@ -80,6 +87,9 @@ export const SETTING_DEFAULTS: Record<SettingKey, string> = {
   OPEN_24_7: "true",
   OPENING_HOURS: "",
   WHATSAPP_MESSAGE: "Hi, I'd like to book a luxury vehicle. Can you help me?",
+  LISTING_WHATSAPP: "true",
+  LISTING_CALL: "true",
+  WHATSAPP_LISTING_MESSAGE: "Hi Boganti, I'm interested in the {name} ({price}). {link}",
   SOCIAL_INSTAGRAM: "",
   SOCIAL_FACEBOOK: "",
   SOCIAL_TIKTOK: "",
@@ -96,10 +106,13 @@ export const SETTING_DEFAULTS: Record<SettingKey, string> = {
 export type SiteSettings = Record<SettingKey, string> & {
   arabicEnabled: boolean;
   open247: boolean;
+  /** Site default for the WhatsApp button on vehicles and tours. */
+  listingWhatsapp: boolean;
+  listingCall: boolean;
   socialLinks: { network: "Instagram" | "Facebook" | "TikTok" | "YouTube" | "X"; url: string }[];
 };
 
-const BOOLEAN_KEYS = ["ARABIC_ENABLED", "OPEN_24_7"] as const;
+const BOOLEAN_KEYS = ["ARABIC_ENABLED", "OPEN_24_7", "LISTING_WHATSAPP", "LISTING_CALL"] as const;
 
 export function parseSettings(map: Record<string, string>): SiteSettings {
   const raw = {} as Record<SettingKey, string>;
@@ -124,7 +137,14 @@ export function parseSettings(map: Record<string, string>): SiteSettings {
     .filter(([, url]) => !!url)
     .map(([network, url]) => ({ network, url }));
 
-  return { ...raw, arabicEnabled: raw.ARABIC_ENABLED !== "false", open247: raw.OPEN_24_7 !== "false", socialLinks };
+  return {
+    ...raw,
+    arabicEnabled: raw.ARABIC_ENABLED !== "false",
+    open247: raw.OPEN_24_7 !== "false",
+    listingWhatsapp: raw.LISTING_WHATSAPP !== "false",
+    listingCall: raw.LISTING_CALL !== "false",
+    socialLinks,
+  };
 }
 
 /** "#EEAD2B" -> "40 85% 55%" for CSS variables used by Tailwind */

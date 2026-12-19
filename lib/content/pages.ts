@@ -51,6 +51,15 @@ const home = {
       { value: "8+", label: "Years Experience" },
     ],
   },
+  cars: {
+    eyebrow: "Car Rental Dubai",
+    title: "Rent a *Luxury Car* in Dubai",
+    text: "Supercars, luxury cars and family SUVs with clear daily prices. Book online in minutes or message us on WhatsApp.",
+    allLabel: "All cars",
+    showMoreLabel: "Show all cars",
+    viewAllLabel: "View all cars",
+    compareLabel: "Compare cars",
+  },
   categories: {
     eyebrow: "Premium Fleet",
     title: "Car Rental *Categories*",
@@ -802,6 +811,11 @@ export const FIELD_LABELS: Record<string, string> = {
   oldPrice: "Old price (crossed out)",
   marquee: "Scrolling brand names",
   slides: "Background slideshow",
+  cars: "Cars for rent (list under the hero)",
+  allLabel: "Tab: all cars",
+  showMoreLabel: "Button: show the rest of the cars",
+  viewAllLabel: "Button: all cars page",
+  compareLabel: "Button: compare page",
 };
 
 export function isPageKey(v: string): v is PageKey {

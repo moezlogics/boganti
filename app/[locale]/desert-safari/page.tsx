@@ -10,6 +10,7 @@ import { breadcrumbSchema, packageSchema, vehicleSchema } from "@/lib/schema";
 import { mediaUrl } from "@/lib/url";
 import { cn, money } from "@/lib/utils";
 import { formatPhone, telLink, waLink } from "@/lib/whatsapp";
+import { listingLinks } from "@/lib/listing-contact";
 import { Rich } from "@/components/site/Rich";
 import { Icon } from "@/components/site/Icon";
 import { SectionHeading } from "@/components/site/SectionHeading";
@@ -46,6 +47,7 @@ export default async function DesertSafariPage({ params }: Props) {
   ]);
   const wa = waLink(settings.WHATSAPP, settings.WHATSAPP_MESSAGE);
   const tel = telLink(settings.PHONE);
+  const links = listingLinks(settings);
   const h = c.hero;
   const ai = c.allInclusive;
   const bookSafari = bookingHref("package", safari?.slug ?? SAFARI_SLUG);
@@ -169,9 +171,22 @@ export default async function DesertSafariPage({ params }: Props) {
                           </div>
                         ))}
                     </div>
-                    <Link href={bookingHref("buggy", v.slug)} className="btn-gold mt-6 w-full py-3.5">
-                      {c.buggies.bookLabel}
-                    </Link>
+                    <div className="mt-6 flex gap-3">
+                      <Link href={bookingHref("buggy", v.slug)} className="btn-gold flex-1 py-3.5">
+                        {c.buggies.bookLabel}
+                      </Link>
+                      {links.vehicle(v) && (
+                        <a
+                          href={links.vehicle(v)!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${t("whatsapp")}: ${v.name}`}
+                          className="btn-whatsapp w-14 shrink-0 px-0 py-3.5"
+                        >
+                          <SocialIcon network="WhatsApp" className="h-5 w-5" />
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </article>
               ))}

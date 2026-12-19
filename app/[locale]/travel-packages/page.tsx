@@ -1,7 +1,8 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ChevronDown } from "lucide-react";
 import type { Locale } from "@/lib/i18n-content";
-import { getPageContent } from "@/lib/queries/site";
+import { getPageContent, getSiteSettings } from "@/lib/queries/site";
+import { listingLinks } from "@/lib/listing-contact";
 import { getPackages } from "@/lib/queries/catalog";
 import { buildMetadata } from "@/lib/seo";
 import { breadcrumbSchema, packageSchema } from "@/lib/schema";
@@ -24,7 +25,8 @@ export default async function TravelPackagesPage({ params }: Props) {
   const { locale: l } = await params;
   setRequestLocale(l);
   const locale = l as Locale;
-  const [c, packages, nav] = await Promise.all([getPageContent("travel-packages", locale), getPackages(locale, "travel-packages"), getTranslations("nav")]);
+  const [c, packages, nav, settings] = await Promise.all([getPageContent("travel-packages", locale), getPackages(locale, "travel-packages"), getTranslations("nav"), getSiteSettings()]);
+  const links = listingLinks(settings);
 
   return (
     <>
@@ -61,6 +63,7 @@ export default async function TravelPackagesPage({ params }: Props) {
               inclusions: p.inclusions,
               highlights: p.highlights,
               featured: p.featured,
+              whatsapp: links.pkg(p),
             }))}
           />
         </div>

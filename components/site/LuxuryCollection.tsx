@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowRight, Check, Gauge, Timer, Zap } from "lucide-react";
 import { cn, money } from "@/lib/utils";
+import { SocialIcon } from "./SocialIcon";
 
 export type CollectionCar = {
   slug: string;
@@ -20,6 +21,8 @@ export type CollectionCar = {
   pricePerDay: number | null;
   pricePerHour: number | null;
   features: string[];
+  /** wa.me link, or null when this car hides the WhatsApp button. */
+  whatsapp?: string | null;
 };
 
 /** "Choose Your Beast": pick a car from the list, see it on the right. */
@@ -137,6 +140,17 @@ export function LuxuryCollection({ cars, selectedLabel }: { cars: CollectionCar[
               ) : null}
             </div>
             <div className="flex gap-2">
+              {car.whatsapp && (
+                <a
+                  href={car.whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${t("whatsapp")}: ${car.name}`}
+                  className="btn-whatsapp w-12 shrink-0 px-0 py-3"
+                >
+                  <SocialIcon network="WhatsApp" className="h-5 w-5" />
+                </a>
+              )}
               <Link href={`/vehicle/${car.slug}`} className="btn-outline-gold px-5 py-3 text-white">
                 {t("viewDetails")}
               </Link>

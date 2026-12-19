@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { SocialIcon } from "./SocialIcon";
 import { Check, Clock, Star, Users, Sunrise, Sunset, Moon, Zap, Crown, LayoutGrid, Heart } from "lucide-react";
 import { cn, money, percentOff } from "@/lib/utils";
 
@@ -23,6 +25,8 @@ export type FilterPackage = {
   inclusions: string[];
   highlights: string[];
   featured: boolean;
+  /** wa.me link, or null when this package hides the WhatsApp button. */
+  whatsapp?: string | null;
 };
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -117,10 +121,32 @@ function PriceRow({ p, labels, dark }: { p: FilterPackage; labels: Labels; dark?
           {money(p.price)}
         </p>
       </div>
-      <Link href={`/booking?type=package&item=${p.slug}`} className="btn-gold px-6 py-3">
-        {labels.book}
-      </Link>
+      <div className="flex shrink-0 items-center gap-2">
+        {p.whatsapp && <WhatsappIcon href={p.whatsapp} name={p.title} dark={dark} />}
+        <Link href={`/booking?type=package&item=${p.slug}`} className="btn-gold px-6 py-3">
+          {labels.book}
+        </Link>
+      </div>
     </div>
+  );
+}
+
+function WhatsappIcon({ href, name, dark }: { href: string; name: string; dark?: boolean }) {
+  const t = useTranslations("common");
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${t("whatsapp")}: ${name}`}
+      title={t("whatsapp")}
+      className={cn(
+        "grid h-11 w-11 place-items-center rounded-full text-whatsapp transition-colors hover:bg-whatsapp hover:text-white",
+        dark ? "bg-whatsapp/15" : "bg-whatsapp/10",
+      )}
+    >
+      <SocialIcon network="WhatsApp" className="h-5 w-5" />
+    </a>
   );
 }
 

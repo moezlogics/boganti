@@ -28,9 +28,19 @@ function fieldSchema(def: ResourceDef, f: FieldDef): z.ZodTypeAny {
   const isNullable = nullable(def, f.name);
   const emptyTo = (v: string) => (v === "" && isNullable ? null : v);
   switch (f.type) {
+    case "select": {
+      // Only the listed choices (or empty, when the field is optional).
+      const allowed = new Set((f.options ?? []).map((o) => o.value));
+      const ok = (v: string) => !allowed.size || allowed.has(v);
+      return f.required
+        ? clean(500).min(1, "is required").refine(ok, "is not one of the choices")
+        : clean(500)
+            .nullish()
+            .refine((v) => !v || ok(v), "is not one of the choices")
+            .transform((v) => emptyTo(v ?? ""));
+    }
     case "text":
     case "slug":
-    case "select":
     case "image":
     case "video":
       return f.required ? clean(500).min(1, "is required") : clean(500).nullish().transform((v) => emptyTo(v ?? ""));

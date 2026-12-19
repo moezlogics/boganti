@@ -164,6 +164,8 @@ model Vehicle {
   features       String[]
   /// Featured on the home page fleet section.
   showOnHome     Boolean  @default(false)
+  /// WhatsApp button on this vehicle: "show", "hide", or empty for the site setting.
+  whatsappButton String?
   featured       Boolean  @default(false)
   available      Boolean  @default(true)
   isPublished    Boolean  @default(true)
@@ -197,6 +199,8 @@ model Package {
   badge        String?
   /// Filter tab on /travel-packages: morning | evening | overnight | adventure | vip | family
   filterTag    String?
+  /// WhatsApp button on this package: "show", "hide", or empty for the site setting.
+  whatsappButton String?
   difficulty   String?
   rating       Float?
   reviewCount  Int?

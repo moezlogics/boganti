@@ -10,6 +10,7 @@ import { itemListSchema } from "@/lib/schema";
 import { mediaUrl } from "@/lib/url";
 import { money } from "@/lib/utils";
 import { formatPhone, telLink, waLink } from "@/lib/whatsapp";
+import { listingLinks } from "@/lib/listing-contact";
 import { Rich } from "@/components/site/Rich";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { Icon } from "@/components/site/Icon";
@@ -20,6 +21,7 @@ import { PackageCard, PostCard, TransferCard, VehicleCard } from "@/components/s
 import { Slideshow } from "@/components/site/media";
 import { Newsletter } from "@/components/site/Newsletter";
 import { PageFaqs } from "@/components/site/PageFaqs";
+import { ListingTabs } from "@/components/site/ListingTabs";
 import { getTranslations } from "next-intl/server";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -34,7 +36,7 @@ export default async function HomePage({ params }: Props) {
   const { locale: l } = await params;
   setRequestLocale(l);
   const locale = l as Locale;
-  const [c, settings, categories, packages, tours, transfers, fleet, posts, t, tc] = await Promise.all([
+  const [c, settings, categories, packages, tours, transfers, fleet, posts, t, tc, vehicles] = await Promise.all([
     getPageContent("home", locale),
     getSiteSettings(),
     getCategories(locale, { listedOnly: true }),
@@ -45,15 +47,20 @@ export default async function HomePage({ params }: Props) {
     getPosts(locale, 3),
     getTranslations("common"),
     getPageContent("airport-transfers", locale),
+    getVehicles(locale),
   ]);
-  const heroVehicleSlugs = categories.map((cat) => cat.heroVehicleSlug).filter(Boolean) as string[];
-  const heroVehicles = heroVehicleSlugs.length ? await getVehicles(locale) : [];
+  const heroVehicles = vehicles;
   const wa = waLink(settings.WHATSAPP, settings.WHATSAPP_MESSAGE);
   const tel = telLink(settings.PHONE);
+  const links = listingLinks(settings);
+  // Cars for the list under the hero: every published car in a car category
+  // (desert buggies and off-road vehicles have their own section further down).
+  const carCategories = categories.map((cat) => cat.slug);
+  const cars = vehicles.filter((v) => !(v.price30Min || v.price60Min) && v.categories.some((cat) => carCategories.includes(cat.slug)));
 
   return (
     <>
-      <JsonLd data={itemListSchema(fleet.map((v) => `/vehicle/${v.slug}`), c.fleet.title.replace(/\*/g, ""))} />
+      <JsonLd data={itemListSchema(cars.map((v) => `/vehicle/${v.slug}`), c.cars.title.replace(/\*/g, ""))} />
 
       {/* ------------------------------------------------------------ Hero */}
       <section id="home" className="relative isolate flex min-h-[calc(100svh-var(--header-h))] items-center overflow-hidden bg-primary text-white">
@@ -93,7 +100,7 @@ export default async function HomePage({ params }: Props) {
                 {c.hero.primaryLabel}
                 <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" />
               </Link>
-              <a href="#fleet" className="btn-outline-gold px-10 py-4 text-base text-gold-light hover:text-white">
+              <a href="#cars" className="btn-outline-gold px-10 py-4 text-base text-gold-light hover:text-white">
                 {c.hero.secondaryLabel}
               </a>
             </div>
@@ -103,11 +110,39 @@ export default async function HomePage({ params }: Props) {
             </div>
           </div>
         </div>
-        <a href="#car-rental" className="absolute bottom-6 start-1/2 hidden -translate-x-1/2 flex-col items-center gap-1 text-xs uppercase tracking-[0.2em] text-white/60 hover:text-gold md:flex rtl:translate-x-1/2">
+        <a href="#cars" className="absolute bottom-6 start-1/2 hidden -translate-x-1/2 flex-col items-center gap-1 text-xs uppercase tracking-[0.2em] text-white/60 hover:text-gold md:flex rtl:translate-x-1/2">
           {t("scroll")}
           <ChevronDown className="h-5 w-5 animate-bounce" />
         </a>
       </section>
+
+      {/* ------------------------------------------------------------ Cars for rent */}
+      {cars.length > 0 && (
+        <section id="cars" className="section scroll-mt-[var(--header-h)]">
+          <div className="container">
+            <SectionHeading eyebrow={c.cars.eyebrow} title={c.cars.title} text={c.cars.text} />
+            <ListingTabs
+              label={c.cars.title.replace(/\*/g, "")}
+              allLabel={c.cars.allLabel}
+              showMoreLabel={c.cars.showMoreLabel}
+              tabs={categories.map((cat) => ({ id: cat.slug, label: cat.name }))}
+              items={cars.map((v, i) => ({
+                key: v.slug,
+                cats: v.categories.map((cat) => cat.slug),
+                node: <VehicleCard v={v} whatsapp={links.vehicle(v)} priority={i < 2} className="h-full" />,
+              }))}
+            />
+            <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link href="/car-rental" className="btn-gold px-8 py-3.5">
+                {c.cars.viewAllLabel} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+              </Link>
+              <Link href="/compare" className="btn-outline-gold px-8 py-3.5">
+                {c.cars.compareLabel}
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ------------------------------------------------------------ Categories */}
       <section id="car-rental" className="section scroll-mt-[var(--header-h)] bg-primary text-white">
@@ -193,7 +228,7 @@ export default async function HomePage({ params }: Props) {
           <SectionHeading eyebrow={c.packages.eyebrow} title={c.packages.title} text={c.packages.text} />
           <Rail className="md:grid-cols-2 md:gap-6 lg:grid-cols-3">
             {packages.map((p) => (
-              <PackageCard key={p.slug} p={p} />
+              <PackageCard key={p.slug} p={p} whatsapp={links.pkg(p)} />
             ))}
           </Rail>
           <div className="mt-12 flex flex-col items-center justify-between gap-6 rounded-3xl border border-gold/30 bg-gold/10 p-8 text-center md:flex-row md:text-start">
@@ -292,7 +327,7 @@ export default async function HomePage({ params }: Props) {
           </ul>
           <Rail className="md:grid-cols-3 md:gap-6">
             {tours.map((p) => (
-              <PackageCard key={p.slug} p={p} />
+              <PackageCard key={p.slug} p={p} whatsapp={links.pkg(p)} />
             ))}
           </Rail>
           <div className="relative mt-12 overflow-hidden rounded-3xl text-white">
@@ -317,7 +352,7 @@ export default async function HomePage({ params }: Props) {
           <SectionHeading eyebrow={c.fleet.eyebrow} title={c.fleet.title} text={c.fleet.text} dark />
           <Rail className="md:grid-cols-2 md:gap-6 lg:grid-cols-4">
             {fleet.map((v) => (
-              <VehicleCard key={v.slug} v={v} dark />
+              <VehicleCard key={v.slug} v={v} dark whatsapp={links.vehicle(v)} />
             ))}
           </Rail>
           <div className="mt-12 flex flex-col justify-center gap-3 sm:flex-row">

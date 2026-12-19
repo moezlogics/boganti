@@ -7,6 +7,7 @@ import { buildMetadata } from "@/lib/seo";
 import { breadcrumbSchema, itemListSchema } from "@/lib/schema";
 import { mediaUrl } from "@/lib/url";
 import { waLink } from "@/lib/whatsapp";
+import { listingLinks } from "@/lib/listing-contact";
 import { Rich } from "@/components/site/Rich";
 import { Icon } from "@/components/site/Icon";
 import { SectionHeading } from "@/components/site/SectionHeading";
@@ -35,6 +36,7 @@ export default async function SupercarsPage({ params }: Props) {
     getTranslations("nav"),
   ]);
   const wa = waLink(settings.WHATSAPP, settings.WHATSAPP_MESSAGE);
+  const links = listingLinks(settings);
 
   return (
     <>
@@ -89,7 +91,7 @@ export default async function SupercarsPage({ params }: Props) {
           <SectionHeading eyebrow={c.fleet.eyebrow} title={c.fleet.title} text={c.fleet.text} />
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {cars.map((v, i) => (
-              <VehicleCard key={v.slug} v={v} priority={i < 2} />
+              <VehicleCard key={v.slug} v={v} priority={i < 2} whatsapp={links.vehicle(v)} />
             ))}
           </div>
         </div>
@@ -100,7 +102,7 @@ export default async function SupercarsPage({ params }: Props) {
           <SectionHeading eyebrow={c.packages.eyebrow} title={c.packages.title} text={c.packages.text} dark />
           <Rail className="md:grid-cols-2 md:gap-6 xl:grid-cols-4">
             {packages.map((p) => (
-              <PackageCard key={p.slug} p={p} bookLabel={c.packages.buttonLabel} moreLabel={c.packages.moreIncludedLabel} maxIncludes={3} />
+              <PackageCard key={p.slug} p={p} bookLabel={c.packages.buttonLabel} moreLabel={c.packages.moreIncludedLabel} maxIncludes={3} whatsapp={links.pkg(p)} />
             ))}
           </Rail>
         </div>

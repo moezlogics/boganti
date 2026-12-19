@@ -6,12 +6,45 @@ import type { BlogPost, Package, Testimonial, TransferClass, Vehicle } from "@pr
 import { cn, money, percentOff } from "@/lib/utils";
 import { mediaUrl } from "@/lib/url";
 import { bookingHref } from "./blocks";
+import { SocialIcon } from "./SocialIcon";
+
+/** Round WhatsApp button next to Book on a card (only when the listing shows WhatsApp). */
+function CardWhatsapp({ href, name, label, dark }: { href: string; name: string; label: string; dark?: boolean }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${label}: ${name}`}
+      title={label}
+      className={cn(
+        "grid h-11 w-11 shrink-0 place-items-center rounded-full text-whatsapp transition-colors hover:bg-whatsapp hover:text-white active:scale-95",
+        dark ? "bg-whatsapp/15" : "bg-whatsapp/10",
+      )}
+    >
+      <SocialIcon network="WhatsApp" className="h-5 w-5" />
+    </a>
+  );
+}
 
 const FALLBACK = "/media/dubai-luxury-car.jpg";
 
 /* ------------------------------------------------------------------ Vehicle */
 
-export function VehicleCard({ v, priority, dark, className }: { v: Vehicle; priority?: boolean; dark?: boolean; className?: string }) {
+export function VehicleCard({
+  v,
+  priority,
+  dark,
+  className,
+  whatsapp,
+}: {
+  v: Vehicle;
+  priority?: boolean;
+  dark?: boolean;
+  className?: string;
+  /** wa.me link for this vehicle, or null/undefined for no WhatsApp button. */
+  whatsapp?: string | null;
+}) {
   const t = useTranslations("common");
   const img = mediaUrl(v.images[0] || FALLBACK);
   const isBuggy = !!(v.price30Min || v.price60Min);
@@ -86,9 +119,12 @@ export function VehicleCard({ v, priority, dark, className }: { v: Vehicle; prio
               </>
             )}
           </div>
-          <Link href={bookingHref(isBuggy ? "buggy" : "car", v.slug)} className="btn-gold px-4 py-2.5">
-            {t("book")}
-          </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            {whatsapp && <CardWhatsapp href={whatsapp} name={v.name} label={t("whatsapp")} dark={dark} />}
+            <Link href={bookingHref(isBuggy ? "buggy" : "car", v.slug)} className="btn-gold px-4 py-2.5">
+              {t("book")}
+            </Link>
+          </div>
         </div>
       </div>
     </article>
@@ -104,6 +140,7 @@ export function PackageCard({
   showImage = true,
   moreLabel,
   maxIncludes = 4,
+  whatsapp,
 }: {
   p: Package;
   bookLabel?: string;
@@ -111,6 +148,8 @@ export function PackageCard({
   showImage?: boolean;
   moreLabel?: string;
   maxIncludes?: number;
+  /** wa.me link for this package, or null/undefined for no WhatsApp button. */
+  whatsapp?: string | null;
 }) {
   const t = useTranslations("common");
   const off = percentOff(p.price, p.oldPrice);
@@ -193,9 +232,12 @@ export function PackageCard({
               {p.priceUnit && <span className="ms-1 font-sans text-xs font-normal text-muted-foreground">{p.priceUnit}</span>}
             </p>
           </div>
-          <Link href={bookingHref("package", p.slug)} className="btn-gold px-5 py-2.5">
-            {bookLabel ?? t("bookNow")}
-          </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            {whatsapp && <CardWhatsapp href={whatsapp} name={p.title} label={t("whatsapp")} />}
+            <Link href={bookingHref("package", p.slug)} className="btn-gold px-5 py-2.5">
+              {bookLabel ?? t("bookNow")}
+            </Link>
+          </div>
         </div>
       </div>
     </article>
