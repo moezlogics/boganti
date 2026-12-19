@@ -163,6 +163,13 @@ const carRental = {
     primaryLabel: "Book Now",
     secondaryLabel: "Call Us",
   },
+  cars: {
+    eyebrow: "All Cars",
+    title: "Browse Our *Cars*",
+    text: "Every car we rent, with its daily price. Filter by type, sort by price, then book online or ask us on WhatsApp.",
+    allLabel: "All cars",
+    showMoreLabel: "Show all cars",
+  },
   categories: { eyebrow: "Our Fleet", title: "Vehicle *Categories*", text: "Choose from our diverse range of luxury vehicles" },
   plans: { eyebrow: "Rental Packages", title: "Choose Your *Package*", text: "Flexible rental options to suit your needs", buttonLabel: "Select Package" },
   why: {

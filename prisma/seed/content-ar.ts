@@ -113,6 +113,7 @@ export const CONTENT_AR: Record<string, unknown> = {
   },
 
   "car-rental": {
+    ...ADDED_AR["car-rental"],
     hero: {
       eyebrow: "تأجير سيارات فاخرة",
       title: "تأجير السيارات الفاخرة في *دبي*",

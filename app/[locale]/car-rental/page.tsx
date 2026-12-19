@@ -4,16 +4,19 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowRight, Check, Sparkles } from "lucide-react";
 import type { Locale } from "@/lib/i18n-content";
 import { getPageContent, getSiteSettings } from "@/lib/queries/site";
-import { getCategories, getPackages } from "@/lib/queries/catalog";
+import { getCategories, getPackages, getVehicles } from "@/lib/queries/catalog";
 import { buildMetadata } from "@/lib/seo";
-import { breadcrumbSchema } from "@/lib/schema";
+import { breadcrumbSchema, itemListSchema } from "@/lib/schema";
 import { mediaUrl } from "@/lib/url";
 import { cn, money } from "@/lib/utils";
 import { formatPhone, telLink } from "@/lib/whatsapp";
+import { listingLinks } from "@/lib/listing-contact";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { JsonLd } from "@/components/site/JsonLd";
 import { Chips, CtaBand, FeatureGrid, HeroButtons, PageHero, bookingHref } from "@/components/site/blocks";
 import { PageFaqs } from "@/components/site/PageFaqs";
+import { ListingTabs } from "@/components/site/ListingTabs";
+import { VehicleCard } from "@/components/site/cards";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -32,19 +35,25 @@ export default async function CarRentalPage({ params }: Props) {
   const { locale: l } = await params;
   setRequestLocale(l);
   const locale = l as Locale;
-  const [c, settings, categories, plans, t, nav] = await Promise.all([
+  const [c, settings, categories, plans, t, nav, vehicles] = await Promise.all([
     getPageContent("car-rental", locale),
     getSiteSettings(),
     getCategories(locale, { listedOnly: true }),
     getPackages(locale, "rental-plans"),
     getTranslations("common"),
     getTranslations("nav"),
+    getVehicles(locale),
   ]);
   const tel = telLink(settings.PHONE);
+  const links = listingLinks(settings);
+  // Every published car in a listed car category (buggies have their own pages).
+  const carCategories = categories.map((cat) => cat.slug);
+  const cars = vehicles.filter((v) => !(v.price30Min || v.price60Min) && v.categories.some((cat) => carCategories.includes(cat.slug)));
 
   return (
     <>
       <JsonLd data={breadcrumbSchema([{ name: nav("home"), path: "/" }, { name: nav("carRental"), path: "/car-rental" }])} />
+      {cars.length > 0 && <JsonLd data={itemListSchema(cars.map((v) => `/vehicle/${v.slug}`), c.cars.title.replace(/\*/g, ""))} />}
       <PageHero image={mediaUrl(c.hero.image)} imageAlt={c.hero.title.replace(/\*/g, "")} eyebrow={c.hero.eyebrow} title={c.hero.title} text={c.hero.text}>
         <Chips items={c.hero.chips} className="mt-8" />
         <HeroButtons
@@ -52,6 +61,28 @@ export default async function CarRentalPage({ params }: Props) {
           secondary={tel ? { href: tel, label: `${c.hero.secondaryLabel} ${formatPhone(settings.PHONE)}`, icon: "phone" } : undefined}
         />
       </PageHero>
+
+      {cars.length > 0 && (
+        <section id="all-cars" className="section scroll-mt-[var(--header-h)] bg-secondary/60">
+          <div className="container">
+            <SectionHeading eyebrow={c.cars.eyebrow} title={c.cars.title} text={c.cars.text} />
+            <ListingTabs
+              sortable
+              initial={0}
+              label={c.cars.title.replace(/\*/g, "")}
+              allLabel={c.cars.allLabel}
+              showMoreLabel={c.cars.showMoreLabel}
+              tabs={categories.map((cat) => ({ id: cat.slug, label: cat.name }))}
+              items={cars.map((v, i) => ({
+                key: v.slug,
+                cats: v.categories.map((cat) => cat.slug),
+                price: v.pricePerDay,
+                node: <VehicleCard v={v} whatsapp={links.vehicle(v)} call={links.call} priority={i < 2} />,
+              }))}
+            />
+          </div>
+        </section>
+      )}
 
       <section className="section">
         <div className="container">

@@ -16,4 +16,13 @@ export const ADDED_AR: Record<string, Record<string, unknown>> = {
       compareLabel: "قارن السيارات",
     },
   },
+  "car-rental": {
+    cars: {
+      eyebrow: "جميع السيارات",
+      title: "تصفح *سياراتنا*",
+      text: "كل السيارات المتاحة للإيجار مع سعرها اليومي. اختر الفئة ورتّب حسب السعر، ثم احجز عبر الإنترنت أو اسألنا على واتساب.",
+      allLabel: "جميع السيارات",
+      showMoreLabel: "عرض جميع السيارات",
+    },
+  },
 };

@@ -87,7 +87,12 @@
     "send": "إرسال",
     "breadcrumb": "مسار التنقل",
     "share": "مشاركة",
-    "linkCopied": "تم نسخ الرابط"
+    "linkCopied": "تم نسخ الرابط",
+    "sortBy": "ترتيب حسب",
+    "sortRecommended": "الموصى بها",
+    "sortPriceLow": "السعر: من الأقل إلى الأعلى",
+    "sortPriceHigh": "السعر: من الأعلى إلى الأقل",
+    "carsFound": "{n, plural, one {سيارة واحدة} two {سيارتان} few {# سيارات} many {# سيارة} other {# سيارة}}"
   },
   "booking": {
     "whatTitle": "ماذا تريد أن تحجز؟",

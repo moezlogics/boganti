@@ -232,9 +232,9 @@ export default async function VehiclePage({ params }: Props) {
         <section className="section">
           <div className="container">
             <h2 className="mb-8 font-display text-3xl font-bold">{tv("related")}</h2>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
               {related.map((r) => (
-                <VehicleCard key={r.slug} v={r} whatsapp={links.vehicle(r)} />
+                <VehicleCard key={r.slug} v={r} whatsapp={links.vehicle(r)} call={tel} />
               ))}
             </div>
           </div>

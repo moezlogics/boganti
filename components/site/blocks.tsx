@@ -72,7 +72,7 @@ export function PageHero({
   );
 }
 
-/** Cards that swipe sideways on phones and sit in a grid from md up. Pass the md/lg column classes. */
+/** A grid of cards (one column on phones, two from sm). Pass the md/lg column classes. */
 export function Rail({ children, className, label }: { children: React.ReactNode; className?: string; label?: string }) {
   return (
     <div className={cn("rail", className)} role={label ? "region" : undefined} aria-label={label}>

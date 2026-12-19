@@ -87,7 +87,12 @@
     "send": "Send",
     "breadcrumb": "Breadcrumb",
     "share": "Share",
-    "linkCopied": "Link copied"
+    "linkCopied": "Link copied",
+    "sortBy": "Sort by",
+    "sortRecommended": "Recommended",
+    "sortPriceLow": "Price: low to high",
+    "sortPriceHigh": "Price: high to low",
+    "carsFound": "{n, plural, one {# car} other {# cars}}"
   },
   "booking": {
     "whatTitle": "What would you like to book?",

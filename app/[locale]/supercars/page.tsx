@@ -89,9 +89,9 @@ export default async function SupercarsPage({ params }: Props) {
       <section id="fleet" className="section scroll-mt-[var(--header-h)]">
         <div className="container">
           <SectionHeading eyebrow={c.fleet.eyebrow} title={c.fleet.title} text={c.fleet.text} />
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
             {cars.map((v, i) => (
-              <VehicleCard key={v.slug} v={v} priority={i < 2} whatsapp={links.vehicle(v)} />
+              <VehicleCard key={v.slug} v={v} priority={i < 2} whatsapp={links.vehicle(v)} call={links.call} />
             ))}
           </div>
         </div>

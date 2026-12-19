@@ -30,7 +30,7 @@ export const SETTING_FIELDS = {
   OPENING_HOURS: { group: "contact", label: "Opening hours when not 24/7, e.g. Mon–Sun 08:00–22:00", type: "text" },
   WHATSAPP_MESSAGE: { group: "contact", label: "Default WhatsApp message", type: "textarea" },
   LISTING_WHATSAPP: { group: "contact", label: "WhatsApp button on vehicles and tours (each one can override this)", type: "boolean" },
-  LISTING_CALL: { group: "contact", label: "Call button on vehicle pages", type: "boolean" },
+  LISTING_CALL: { group: "contact", label: "Call button on vehicles (cards and vehicle pages)", type: "boolean" },
   WHATSAPP_LISTING_MESSAGE: {
     group: "contact",
     label: "WhatsApp message from a vehicle or tour ({name}, {price} and {link} are filled in)",

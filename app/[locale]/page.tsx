@@ -129,11 +129,12 @@ export default async function HomePage({ params }: Props) {
               items={cars.map((v, i) => ({
                 key: v.slug,
                 cats: v.categories.map((cat) => cat.slug),
-                node: <VehicleCard v={v} whatsapp={links.vehicle(v)} priority={i < 2} className="h-full" />,
+                price: v.pricePerDay,
+                node: <VehicleCard v={v} whatsapp={links.vehicle(v)} call={links.call} priority={i < 2} />,
               }))}
             />
             <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
-              <Link href="/car-rental" className="btn-gold px-8 py-3.5">
+              <Link href="/car-rental#all-cars" className="btn-gold px-8 py-3.5">
                 {c.cars.viewAllLabel} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
               </Link>
               <Link href="/compare" className="btn-outline-gold px-8 py-3.5">
@@ -350,9 +351,9 @@ export default async function HomePage({ params }: Props) {
       <section id="fleet" className="section scroll-mt-[var(--header-h)] bg-primary text-white">
         <div className="container">
           <SectionHeading eyebrow={c.fleet.eyebrow} title={c.fleet.title} text={c.fleet.text} dark />
-          <Rail className="md:grid-cols-2 md:gap-6 lg:grid-cols-4">
+          <Rail className="grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {fleet.map((v) => (
-              <VehicleCard key={v.slug} v={v} dark whatsapp={links.vehicle(v)} />
+              <VehicleCard key={v.slug} v={v} dark whatsapp={links.vehicle(v)} call={links.call} />
             ))}
           </Rail>
           <div className="mt-12 flex flex-col justify-center gap-3 sm:flex-row">
