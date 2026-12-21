@@ -37,12 +37,13 @@ const sitemapData = unstable_cache(
       prisma.pageMeta.findMany({ where: { noindex: true }, select: { path: true } }),
       prisma.pageContent.findMany({ select: { updatedAt: true } }),
     ]),
-  ["sitemap-v1"],
+  ["sitemap-v2"],
   { tags: [TAGS.vehicles, TAGS.blog, TAGS.pages, TAGS.meta, TAGS.content], revalidate: 3600 },
 );
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [vehicles, posts, pages, hidden, content] = await sitemapData().catch(() => [[], [], [], [], []] as const);
+  // No empty fallback: on a database error the last good sitemap stays online.
+  const [vehicles, posts, pages, hidden, content] = await sitemapData();
   const noindex = new Set(hidden.map((h) => h.path));
   const contentDate = content.reduce<Date | undefined>((a, c) => (!a || c.updatedAt > a ? c.updatedAt : a), undefined);
 

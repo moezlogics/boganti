@@ -1,3 +1,4 @@
+const os = require("node:os");
 const createNextIntlPlugin = require("next-intl/plugin");
 
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
@@ -5,6 +6,14 @@ const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // scripts/update-live.sh builds into .next-new while the live site keeps running
+  // from .next, then swaps the folders. A failed build never touches the live site.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
+  experimental: {
+    // Build workers (Next's default is one per CPU core minus one). Each opens its own
+    // database connections and memory, which on a big server exhausted PostgreSQL.
+    cpus: Math.max(1, Math.min(4, os.availableParallelism() - 1)),
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     deviceSizes: [420, 640, 828, 1080, 1280, 1600, 1920],

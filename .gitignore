@@ -9,6 +9,10 @@
 
 # next.js
 /.next/
+# update-live.sh builds next to the live site, then swaps
+/.next-new/
+/.next-old/
+/.next-failed/
 /out/
 .turbopack
 

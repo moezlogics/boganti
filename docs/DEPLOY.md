@@ -149,11 +149,23 @@ The script:
 
 1. checks that root has Node.js 20.9 or newer (root's own, or the one `boganti` installed with nvm);
 2. makes the site folder an exact copy of GitHub `main`. It also works when the folder came from a zip and has no git yet, and when a plain `git pull` is blocked by files that were changed on the server. `.env`, `node_modules`, `.next` and the uploads folder are not in git, so they stay;
-3. runs `npm ci`, `npx prisma migrate deploy` and `npm run build`;
-4. stops the old `boganti`-user PM2 (and its `@reboot` crontab line) if it still runs, then reloads or starts the site in root's PM2 and sets it to start after a reboot (`pm2-root` service);
-5. gives the folder back to `boganti` and checks `/api/health` on the site's port.
+3. runs `npm ci`, only when `package-lock.json` or Node.js changed (it first deletes `node_modules`, which the running site uses);
+4. checks the server and the database: starts PostgreSQL if it is down, and (once) makes systemd restart it by itself after a crash (`/etc/systemd/system/postgresql@.service.d/restart.conf`). It prints disk use, memory, out-of-memory kills and PostgreSQL errors of the last 7 days, runs `npx prisma migrate deploy`, and checks that the site can read the database: vehicles, packages, connections in use, and each car category as SHOWN or HIDDEN;
+5. builds the new version into `.next-new` while the live site keeps running from `.next`. A failed build changes nothing;
+6. stops the old `boganti`-user PM2 (and its `@reboot` crontab line) if it still runs, swaps `.next-new` in, and reloads or starts the site in root's PM2, also after a reboot (`pm2-root` service);
+7. checks `/api/health`. If the new version does not answer, it puts the previous build back (the failed one stays in `.next-failed`) and stops. Finally it checks that `/car-rental` shows the car list, and gives the folder back to `boganti`.
 
-It stops with a red **STOP** message saying what to fix when something is wrong: not run as root, `.env` missing, Node.js too old, GitHub not reachable, or the site not answering.
+It stops with a red **STOP** message saying what to fix when something is wrong: not run as root, `.env` missing, Node.js too old, GitHub not reachable, PostgreSQL not starting, the database not readable, the build failing, or the new version not answering.
+
+If the car list, `/car-rental` or the Car Rental menu shows no cars, read the category lines the script prints: only categories that are **Published** and **Show as a category card** (Admin → Car categories) appear there.
+
+### When the database has a problem
+
+The site is built to ride it out:
+
+- Every database read is retried for a few seconds (restart, crash recovery, too many connections), see `lib/prisma.ts`.
+- A read that still fails is never saved as "empty". Pages keep showing their last good copy, and they refresh once the database answers again. A page that has no copy yet (for example `/booking` right after a restart) shows a short "We'll be right back" page in English and Arabic (`app/global-error.tsx`).
+- Each process opens at most 5 connections (2 per build worker), and the build uses at most 4 workers (`next.config.js`). Before this, the build opened enough connections on a many-core server to exceed PostgreSQL's limit of 100. Some reads failed, and the pages were built without car categories.
 
 Useful commands, as root: `pm2 status`, `pm2 logs boganti --lines 50`, `pm2 restart boganti`.
 
