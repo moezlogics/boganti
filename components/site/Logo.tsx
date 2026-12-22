@@ -15,7 +15,7 @@ export function Logo({ logo, alt, priority, onDark, className }: { logo: SiteLog
       height={logo.height}
       priority={priority}
       unoptimized={/^https?:/i.test(logo.src)}
-      className={cn("h-[var(--logo-h)] w-auto max-w-full object-contain object-left rtl:object-right", onDark ? logo.plate && "bg-white p-1.5" : logo.blend && "mix-blend-multiply", className)}
+      className={cn("h-[var(--logo-h)] w-auto max-w-full object-contain object-left rtl:object-right", onDark && logo.plate && "bg-white p-1.5", className)}
     />
   );
 }

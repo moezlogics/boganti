@@ -74,8 +74,8 @@ export function SiteHeader({ logo, siteName, badgeValue, badgeLabel, bookLabel, 
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 w-full border-b transition-all duration-300",
-        scrolled ? "border-border bg-background/95 shadow-sm backdrop-blur-xl" : "border-transparent bg-background/90 backdrop-blur-md",
+        "sticky top-0 z-50 w-full border-b border-border bg-white transition-shadow duration-300",
+        scrolled && "shadow-sm",
       )}
     >
       <nav className="container flex h-[var(--header-h)] items-center justify-between gap-4" aria-label={t("mainNav")}>

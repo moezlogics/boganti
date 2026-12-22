@@ -10,14 +10,14 @@ import { SETTING_DEFAULTS, SETTING_FIELDS, SETTING_GROUPS, type SettingKey, type
 import { AdminHeader, ErrorBox, Field, ImageField, LoadingRows, Panel, Toggle, api, errorMessage, useApi } from "@/components/admin/kit";
 
 /** Slider for the logo height, with the logo shown at its real size. */
-function LogoSize({ id, value, min, max, onChange, logo, background }: { id: string; value: string; min: number; max: number; onChange: (v: string) => void; logo: string; background?: string }) {
+function LogoSize({ id, value, min, max, onChange, logo }: { id: string; value: string; min: number; max: number; onChange: (v: string) => void; logo: string }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-3">
         <input id={id} type="range" min={min} max={max} value={value} onChange={(e) => onChange(e.target.value)} className="h-10 min-w-0 flex-1 accent-gold" />
         <span className="w-14 text-end text-sm font-medium tabular-nums">{value} px</span>
       </div>
-      <div className="flex items-center overflow-hidden rounded-lg border p-2" style={{ background, minHeight: max + 18 }}>
+      <div className="flex items-center overflow-hidden rounded-lg border bg-white p-2" style={{ minHeight: max + 18 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={logo} alt="Logo preview at this size" style={{ height: Number(value) }} className="w-auto max-w-full object-contain object-left" />
       </div>
@@ -69,7 +69,7 @@ export default function SettingsPage() {
                       {f.type === "image" ? (
                         <ImageField id={id} value={v} onChange={set} />
                       ) : f.type === "size" ? (
-                        <LogoSize id={id} value={v || SETTING_DEFAULTS[k]} min={f.min!} max={f.max!} onChange={set} logo={values.SITE_LOGO || SETTING_DEFAULTS.SITE_LOGO} background={values.BRAND_BACKGROUND} />
+                        <LogoSize id={id} value={v || SETTING_DEFAULTS[k]} min={f.min!} max={f.max!} onChange={set} logo={values.SITE_LOGO || SETTING_DEFAULTS.SITE_LOGO} />
                       ) : f.type === "textarea" ? (
                         <Textarea id={id} rows={2} dir={f.dir} value={v} onChange={(e) => set(e.target.value)} />
                       ) : f.type === "color" ? (
