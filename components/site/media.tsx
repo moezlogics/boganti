@@ -56,7 +56,7 @@ export function Slideshow({
                 e.preventDefault();
                 setI(idx);
               }}
-              className={cn("h-2 rounded-full transition-all", idx === i ? "w-6 bg-gold" : "w-2 bg-white/60 hover:bg-white")}
+              className={cn("relative h-2 rounded-full transition-all before:absolute before:-inset-x-[3px] before:-inset-y-3.5 before:content-['']", idx === i ? "w-6 bg-gold" : "w-2 bg-white/60 hover:bg-white")}
             />
           ))}
         </div>

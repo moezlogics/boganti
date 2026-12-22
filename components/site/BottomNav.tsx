@@ -37,7 +37,7 @@ export function BottomNav() {
             <span className={cn("grid h-8 w-12 place-items-center rounded-full transition-colors", active && "bg-gold/20 text-gold")}>
               <tab.icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.4 : 1.9} aria-hidden />
             </span>
-            <span className={cn("max-w-full truncate text-[11px] leading-none", active ? "font-semibold" : "font-medium")}>{tab.label}</span>
+            <span className={cn("max-w-full truncate text-[11px] max-[359px]:text-[10px] leading-none", active ? "font-semibold" : "font-medium")}>{tab.label}</span>
           </Link>
         );
       })}
@@ -45,7 +45,7 @@ export function BottomNav() {
         <span className="grid h-8 w-12 place-items-center rounded-full bg-gradient-luxury text-ink shadow-luxury">
           <CalendarCheck className="h-[19px] w-[19px]" strokeWidth={2.2} aria-hidden />
         </span>
-        <span className="max-w-full truncate text-[11px] font-semibold leading-none">{t("bookNow")}</span>
+        <span className="max-w-full truncate text-[11px] max-[359px]:text-[10px] font-semibold leading-none">{t("bookNow")}</span>
       </Link>
     </nav>
   );

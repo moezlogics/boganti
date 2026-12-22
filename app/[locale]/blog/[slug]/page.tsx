@@ -102,7 +102,7 @@ export default async function PostPage({ params }: Props) {
         <div className="container max-w-3xl py-10 md:py-14">
           <div className="prose-lux" lang={englishBody ? "en" : undefined} dir={englishBody ? "ltr" : undefined} dangerouslySetInnerHTML={{ __html: articleHtml(post.content) }} />
           <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
-            <Link href="/blog" className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-gold-dark">
+            <Link href="/blog" className="inline-flex items-center gap-2 py-2 text-sm font-medium text-muted-foreground hover:text-gold-dark">
               <ArrowLeft className="h-4 w-4 rtl:rotate-180" /> {t("backToBlog")}
             </Link>
             <a href={share} target="_blank" rel="noopener noreferrer" className="btn-whatsapp px-5 py-2.5 text-sm">

@@ -14,7 +14,7 @@ export const getSiteSettings = unstable_cache(
     const rows = await prisma.setting.findMany();
     return parseSettings(Object.fromEntries(rows.map((r) => [r.key, r.value])));
   },
-  ["site-settings-v2"],
+  ["site-settings-v3"],
   { tags: [TAGS.settings], revalidate: 3600 },
 );
 

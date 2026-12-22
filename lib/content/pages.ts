@@ -804,6 +804,7 @@ export const PAGE_LIST: { key: PageKey; label: string; path: string | null }[] =
 
 /** Friendlier labels than the key names give. */
 export const FIELD_LABELS: Record<string, string> = {
+  "hero.image": "Background photo of the top section (wide photo, at least 1920×1080)",
   titleAccent: "Title, second part (gold)",
   title2: "Title, second line",
   text: "Text",

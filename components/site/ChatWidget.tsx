@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { Send, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import type { SiteLogo } from "@/lib/image-info";
+import { Logo } from "./Logo";
 import { SocialIcon } from "./SocialIcon";
 import { usePathname } from "next/navigation";
 import { OWN_BOTTOM_BAR } from "./BottomNav";
 
 type Props = {
   whatsapp: string | null;
-  logo: string;
+  logo: SiteLogo;
   title: string;
   status: string;
   greeting: string;
@@ -58,7 +59,7 @@ export function ChatWidget({ whatsapp, logo, title, status, greeting, prompt, qu
         )}
       >
         <div className="flex items-center gap-3 bg-primary px-4 py-3.5 text-white">
-          <Image src={logo} alt="" width={40} height={40} className="h-10 w-10 rounded-full object-cover" />
+          <Logo logo={logo} alt="" onDark className="h-10 max-w-[5rem] shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold">{title}</p>
             <p className="flex items-center gap-1.5 text-xs text-white/70">

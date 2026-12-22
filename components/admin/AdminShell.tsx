@@ -12,6 +12,7 @@ import {
   FileText,
   FolderTree,
   History,
+  House,
   Image as ImageIcon,
   Inbox,
   LayoutDashboard,
@@ -57,6 +58,7 @@ const GROUPS = (newLeads: number): { label: string; items: NavItem[] }[] => [
   {
     label: "Website content",
     items: [
+      { href: "/admin/content/home", label: "Homepage & hero photo", icon: House },
       { href: "/admin/content", label: "Page texts & photos", icon: LayoutTemplate },
       { href: "/admin/reviews", label: "Customer reviews", icon: Star },
       { href: "/admin/blog", label: "Blog", icon: Newspaper },
@@ -93,12 +95,15 @@ export function AdminShell({ user, newLeads, children }: { user: SessionUser; ne
 
   // Links with a query (e.g. Pricing plans) are active only when that filter is on; the plain
   // link for the same page is active otherwise.
-  const linkedQueries = GROUPS(0).flatMap((g) => g.items.map((i) => i.href)).filter((h) => h.includes("?"));
+  const links = GROUPS(0).flatMap((g) => g.items.map((i) => i.href));
+  const linkedQueries = links.filter((h) => h.includes("?"));
   const isActive = (href: string) => {
     if (href === "/admin") return pathname === "/admin";
     const [path, query] = href.split("?");
     const onPath = pathname === path || pathname.startsWith(`${path}/`);
     if (!onPath) return false;
+    // "Homepage & hero photo" has its own link, so "Page texts & photos" is not active there.
+    if (links.some((h) => h.startsWith(`${path}/`) && pathname === h)) return false;
     if (query) return [...new URLSearchParams(query)].every(([k, v]) => search.get(k) === v);
     return !linkedQueries.some((h) => h.startsWith(`${path}?`) && [...new URLSearchParams(h.split("?")[1])].every(([k, v]) => search.get(k) === v));
   };

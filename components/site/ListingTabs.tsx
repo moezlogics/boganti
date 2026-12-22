@@ -11,7 +11,7 @@ type Sort = "recommended" | "low" | "high";
  * A directory-style grid of listing cards with category tabs (and, with
  * `sortable`, a result count and a price sort). The cards are rendered on the
  * server and all of them are in the HTML, so search engines see every link.
- * Two cards per row on phones; `initial` cards show until "Show all" is pressed.
+ * One card per row on phones; `initial` cards show until "Show all" is pressed.
  */
 export function ListingTabs({
   tabs,
@@ -94,7 +94,7 @@ export function ListingTabs({
           </label>
         </div>
       )}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 sm:gap-4 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
         {list.map((it, i) => (
           <div key={it.key} className={cn("flex flex-col [&>*]:flex-1", i >= limit && "hidden")}>
             {it.node}

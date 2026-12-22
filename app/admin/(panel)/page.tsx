@@ -119,6 +119,7 @@ export default async function Dashboard() {
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {[
+            ["/admin/content/home", "Homepage & hero photo"],
             ["/admin/content", "Edit page texts"],
             ["/admin/vehicles/new", "Add a vehicle"],
             ["/admin/packages/new", "Add a tour"],

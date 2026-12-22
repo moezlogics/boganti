@@ -1,7 +1,7 @@
 import "server-only";
 import type { Metadata } from "next";
 import { getPageMeta, getSiteSettings } from "@/lib/queries/site";
-import { absoluteUrl, mediaUrl } from "@/lib/url";
+import { absoluteUrl, shareImage } from "@/lib/url";
 import { tr, type Locale } from "@/lib/i18n-content";
 
 export type SeoInput = {
@@ -55,7 +55,7 @@ export async function buildMetadata(input: SeoInput): Promise<Metadata> {
 
   const description = plainText((override && tr(override, "description", input.locale)) || input.description, 160) || undefined;
   const keywords = (override && tr(override, "keywords", input.locale)) || input.keywords || undefined;
-  const image = absoluteUrl(mediaUrl(override?.ogImage || input.image || settings.DEFAULT_OG_IMAGE));
+  const image = shareImage(override?.ogImage || input.image || settings.DEFAULT_OG_IMAGE, title);
   const noindex = !!(override?.noindex || input.noindex);
 
   return {
@@ -73,9 +73,9 @@ export async function buildMetadata(input: SeoInput): Promise<Metadata> {
       title,
       description,
       locale: input.locale === "ar" ? "ar_AE" : "en_AE",
-      images: [{ url: image }],
+      images: [image],
       ...(input.type === "article" ? { publishedTime: input.publishedTime, modifiedTime: input.modifiedTime } : {}),
     },
-    twitter: { card: "summary_large_image", title, description, images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: [{ url: image.url, alt: image.alt }] },
   };
 }

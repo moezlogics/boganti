@@ -32,9 +32,9 @@ export function StickyBookBar({
         {price ? (
           <>
             <p className="text-[11px] text-white/60">{t("from")}</p>
-            <p className="truncate font-display text-lg font-bold text-gold">
+            <p className="truncate font-display text-base font-bold text-gold min-[375px]:text-lg">
               AED {price}
-              {unit && <span className="ms-1 font-sans text-xs font-medium text-white/70">{unit}</span>}
+              {unit && <span className="ms-1 font-sans text-xs font-medium text-white/70 max-[359px]:hidden">{unit}</span>}
             </p>
           </>
         ) : null}

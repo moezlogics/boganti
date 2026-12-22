@@ -58,7 +58,7 @@ export default async function LargeVehiclesPage({ params }: Props) {
         <div className="container">
           <SectionHeading eyebrow={c.fleet.eyebrow} title={c.fleet.title} text={c.fleet.text} />
           {cars.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
               {cars.map((v) => (
                 <VehicleCard key={v.slug} v={v} whatsapp={links.vehicle(v)} call={links.call} />
               ))}

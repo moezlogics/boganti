@@ -39,7 +39,7 @@ export function LuxuryCollection({ cars, selectedLabel }: { cars: CollectionCar[
   };
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
-      <ul className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 lg:mx-0 lg:block lg:space-y-3 lg:overflow-visible lg:px-0" role="tablist" aria-label={selectedLabel}>
+      <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 lg:mx-0 lg:block lg:space-y-3 lg:overflow-visible lg:px-0" role="tablist" aria-label={selectedLabel}>
         {cars.map((c, i) => (
           <li key={c.slug} className="w-[78%] shrink-0 snap-start sm:w-[45%] lg:w-auto">
             <button
@@ -48,22 +48,22 @@ export function LuxuryCollection({ cars, selectedLabel }: { cars: CollectionCar[
               aria-selected={i === active}
               onClick={() => select(i)}
               className={cn(
-                "flex w-full items-center gap-4 rounded-2xl border p-3 text-start transition-all",
+                "flex w-full items-center gap-3 rounded-2xl border p-3 sm:gap-4 text-start transition-all",
                 i === active ? "border-gold bg-gold/10 shadow-luxury" : "border-white/10 bg-white/5 hover:border-gold/40",
               )}
             >
-              <span className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl">
+              <span className="relative h-16 w-20 shrink-0 sm:w-24 overflow-hidden rounded-xl">
                 <Image src={c.images[0]} alt="" fill sizes="96px" className="object-cover" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold text-white">{c.name}</span>
+                <span className="line-clamp-2 text-[15px] font-semibold leading-snug text-white sm:text-base">{c.name}</span>
                 <span className="block text-xs text-white/60">{c.typeLabel}</span>
                 <span className="mt-1 block font-display text-sm font-bold text-gold">
                   AED {money(c.pricePerDay)}
                   <span className="font-sans text-xs font-normal text-white/50">{t("perDay")}</span>
                 </span>
               </span>
-              {i === active && <span className="hidden rounded-full bg-gold px-2 py-0.5 text-[0.65rem] font-bold text-ink sm:block">{selectedLabel}</span>}
+              {i === active && <span className="hidden rounded-full bg-gold px-2 py-0.5 text-[0.7rem] font-bold text-ink lg:block">{selectedLabel}</span>}
             </button>
           </li>
         ))}
@@ -95,7 +95,7 @@ export function LuxuryCollection({ cars, selectedLabel }: { cars: CollectionCar[
                     type="button"
                     aria-label={`${car.name} ${i + 1}`}
                     onClick={() => setImg(i)}
-                    className={cn("h-2 rounded-full transition-all", i === img ? "w-6 bg-gold" : "w-2 bg-white/60")}
+                    className={cn("relative h-2 rounded-full transition-all before:absolute before:-inset-x-[3px] before:-inset-y-3.5 before:content-['']", i === img ? "w-6 bg-gold" : "w-2 bg-white/60")}
                   />
                 ))}
               </div>

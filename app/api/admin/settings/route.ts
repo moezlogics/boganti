@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { audit, withAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { invalidate, TAGS } from "@/lib/cache";
-import { SETTING_DEFAULTS, SETTING_FIELDS, type SettingKey } from "@/lib/settings";
+import { SETTING_DEFAULTS, SETTING_FIELDS, type SettingKey, type SettingType } from "@/lib/settings";
 
 export const GET = withAdmin(async () => {
   const rows = await prisma.setting.findMany();
@@ -26,7 +26,7 @@ export const PUT = withAdmin(async (req, _ctx, user) => {
   const updates: { key: SettingKey; value: string }[] = [];
   for (const key of Object.keys(SETTING_FIELDS) as SettingKey[]) {
     if (!(key in body)) continue;
-    const field = SETTING_FIELDS[key];
+    const field: { label: string; type: SettingType; min?: number; max?: number } = SETTING_FIELDS[key];
     let raw = body[key];
     if (field.type === "boolean") raw = raw === true || raw === "true" ? "true" : "false";
     if (typeof raw !== "string") continue;
@@ -38,6 +38,7 @@ export const PUT = withAdmin(async (req, _ctx, user) => {
     if (value && field.type === "color" && !/^#[0-9a-f]{6}$/i.test(value)) return fail("use a colour like #EEAD2B");
     if (value && field.type === "url" && !/^https?:\/\/[^\s"'<>]+$/i.test(value)) return fail("must be a full link starting with https://");
     if (value && field.type === "image" && !/^(\/(?!\/)|https:\/\/)[^\s"'<>]+$/.test(value)) return fail("choose a picture from the media library");
+    if (value && field.type === "size" && !(/^\d{1,3}$/.test(value) && Number(value) >= field.min! && Number(value) <= field.max!)) return fail(`use a number from ${field.min} to ${field.max}`);
     const format = FORMATS[key];
     if (value && format && !format.re.test(value)) return fail(format.hint);
     updates.push({ key, value });

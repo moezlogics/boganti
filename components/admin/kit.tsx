@@ -255,7 +255,7 @@ export function ImageField({ value, onChange, id }: { value: string; onChange: (
     <div className="flex items-start gap-3">
       <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {value ? <img src={value} alt="" className="h-full w-full object-cover" /> : <ImagePlus className="h-6 w-6 text-muted-foreground" aria-hidden />}
+        {value ? <img src={value} alt="" className="h-full w-full object-contain" /> : <ImagePlus className="h-6 w-6 text-muted-foreground" aria-hidden />}
       </div>
       <div className="min-w-0 flex-1 space-y-2">
         <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder="/uploads/… or /media/…" />

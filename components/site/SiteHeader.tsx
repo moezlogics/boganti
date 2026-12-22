@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Car, ChevronDown, ChevronRight, Compass, Globe, Map, MessageCircle, Mountain, Newspaper, Phone, Plane, Scale, Sparkles, Truck, Users, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { switchLocale } from "@/lib/locale-cookie";
+import type { SiteLogo } from "@/lib/image-info";
+import { Logo } from "./Logo";
 import { Sheet } from "./Sheet";
 
 const LANGS = [
@@ -16,7 +17,7 @@ const LANGS = [
 ];
 
 type Props = {
-  logo: string;
+  logo: SiteLogo;
   siteName: string;
   badgeValue: string;
   badgeLabel: string;
@@ -78,12 +79,12 @@ export function SiteHeader({ logo, siteName, badgeValue, badgeLabel, bookLabel, 
       )}
     >
       <nav className="container flex h-[var(--header-h)] items-center justify-between gap-4" aria-label={t("mainNav")}>
-        <Link href="/" className="flex shrink-0 items-center gap-3" aria-label={t("homeLink", { name: siteName })}>
-          <Image src={logo} alt={t("logo", { name: siteName })} width={52} height={52} priority className="h-12 w-12 rounded-full object-cover ring-1 ring-gold/30 md:h-[52px] md:w-[52px]" />
+        <Link href="/" className="flex min-w-0 items-center" aria-label={t("homeLink", { name: siteName })}>
+          <Logo logo={logo} alt={t("logo", { name: siteName })} priority />
         </Link>
 
         {/* Desktop menu */}
-        <ul className="hidden items-center gap-0.5 xl:flex">
+        <ul className="hidden shrink-0 items-center gap-0.5 xl:flex">
           <li>
             <NavLink href="/travel-packages" active={isActive("/travel-packages")}>
               {t("travelPackages")}
@@ -107,7 +108,7 @@ export function SiteHeader({ logo, siteName, badgeValue, badgeLabel, bookLabel, 
           </li>
         </ul>
 
-        <div className="flex items-center gap-2 md:gap-3">
+        <div className="flex shrink-0 items-center gap-2 md:gap-3">
           {arabicEnabled && <LanguageSwitch locale={locale} />}
           <div className="hidden items-baseline gap-1.5 2xl:flex">
             <span className="font-display text-xl font-bold text-gold">{badgeValue}</span>

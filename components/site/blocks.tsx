@@ -14,6 +14,12 @@ export function bookingHref(type?: "car" | "buggy" | "package" | "transfer", ite
   return `/booking?${q.toString()}`;
 }
 
+/** Background photo of a hero section; without one the section stays dark. */
+export function HeroPhoto({ src, alt = "", priority = true }: { src?: string; alt?: string; priority?: boolean }) {
+  if (!src) return null;
+  return <Image src={src} alt={alt} fill priority={priority} sizes="100vw" unoptimized={/^https?:/i.test(src)} className="-z-20 object-cover" />;
+}
+
 /** Full-width dark hero with a background photo. */
 export function PageHero({
   image,
@@ -45,7 +51,7 @@ export function PageHero({
         size === "full" ? "min-h-[calc(100svh-var(--header-h))]" : size === "lg" ? "min-h-[540px] sm:min-h-[620px] md:min-h-[78vh]" : size === "sm" ? "min-h-[260px] md:min-h-[400px]" : "min-h-[380px] sm:min-h-[460px] md:min-h-[540px]",
       )}
     >
-      {image && <Image src={image} alt={imageAlt || ""} fill priority={priority} sizes="100vw" className="-z-20 object-cover" />}
+      <HeroPhoto src={image} alt={imageAlt} priority={priority} />
       <div className="absolute inset-0 -z-10 bg-gradient-hero" />
       <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_30%,hsl(var(--gold)/0.12),transparent_60%)]" />
       <div className={cn("container relative py-14 sm:py-20 md:py-24", align === "center" ? "text-center" : "text-start")}>
@@ -252,7 +258,7 @@ export function Breadcrumbs({ items, dark }: { items: { name: string; href?: str
           <li key={i} className="flex items-center gap-1.5">
             {i > 0 && <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden />}
             {it.href ? (
-              <Link href={it.href} className="hover:text-gold">
+              <Link href={it.href} className="py-1.5 hover:text-gold">
                 {it.name}
               </Link>
             ) : (

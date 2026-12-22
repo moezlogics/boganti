@@ -389,7 +389,7 @@ export function BookingForm(props: Props) {
                       </span>
                     )}
                     <span className="block p-3">
-                      <span className="line-clamp-2 text-sm font-semibold leading-snug">{o.label}</span>
+                      <span className="line-clamp-2 text-sm font-semibold leading-snug [overflow-wrap:anywhere]">{o.label}</span>
                       {o.sub && <span className="mt-0.5 line-clamp-1 block text-xs text-muted-foreground">{o.sub}</span>}
                       {priceLine(o) && <span className="mt-1 block text-xs font-semibold text-gold-dark">{priceLine(o)}</span>}
                     </span>

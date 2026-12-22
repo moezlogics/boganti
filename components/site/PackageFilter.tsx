@@ -113,7 +113,7 @@ function PriceRow({ p, labels, dark }: { p: FilterPackage; labels: Labels; dark?
         {p.oldPrice ? (
           <p className={cn("text-xs line-through", dark ? "text-white/50" : "text-muted-foreground")}>
             AED {money(p.oldPrice)}
-            {off ? <span className="ms-2 rounded bg-red-600 px-1.5 py-0.5 text-[0.65rem] font-bold text-white no-underline">{labels.save} {off}%</span> : null}
+            {off ? <span className="ms-2 rounded bg-red-600 px-1.5 py-0.5 text-[0.7rem] font-bold text-white no-underline">{labels.save} {off}%</span> : null}
           </p>
         ) : null}
         <p className="font-display text-3xl font-bold text-gold">

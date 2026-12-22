@@ -16,7 +16,8 @@ import { SectionHeading } from "@/components/site/SectionHeading";
 import { Icon } from "@/components/site/Icon";
 import { SocialIcon } from "@/components/site/SocialIcon";
 import { JsonLd } from "@/components/site/JsonLd";
-import { FeatureGrid, Stats, bookingHref, Rail } from "@/components/site/blocks";
+import { FeatureGrid, HeroPhoto, Stats, bookingHref, Rail } from "@/components/site/blocks";
+import { SETTING_DEFAULTS } from "@/lib/settings";
 import { PackageCard, PostCard, TransferCard, VehicleCard } from "@/components/site/cards";
 import { Slideshow } from "@/components/site/media";
 import { Newsletter } from "@/components/site/Newsletter";
@@ -28,8 +29,10 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
-  const c = await getPageContent("home", locale as Locale);
-  return buildMetadata({ locale: locale as Locale, path: "/", title: "Boganti | Luxury Car Rental & Desert Safari in Dubai", description: c.hero.text, image: c.hero.image });
+  const [c, settings] = await Promise.all([getPageContent("home", locale as Locale), getSiteSettings()]);
+  // A share image chosen in Site settings wins; until then the hero photo is used.
+  const image = settings.DEFAULT_OG_IMAGE === SETTING_DEFAULTS.DEFAULT_OG_IMAGE ? c.hero.image : settings.DEFAULT_OG_IMAGE;
+  return buildMetadata({ locale: locale as Locale, path: "/", title: "Boganti | Luxury Car Rental & Desert Safari in Dubai", description: c.hero.text, image });
 }
 
 export default async function HomePage({ params }: Props) {
@@ -64,7 +67,7 @@ export default async function HomePage({ params }: Props) {
 
       {/* ------------------------------------------------------------ Hero */}
       <section id="home" className="relative isolate flex min-h-[calc(100svh-var(--header-h))] items-center overflow-hidden bg-primary text-white">
-        <Image src={mediaUrl(c.hero.image)} alt="" fill priority sizes="100vw" className="-z-20 object-cover" />
+        <HeroPhoto src={mediaUrl(c.hero.image)} />
         <div className="absolute inset-0 -z-10 bg-gradient-hero" />
         <div className="container py-16 text-center md:py-20">
           <div className="mx-auto max-w-4xl animate-fade-up">
@@ -351,7 +354,7 @@ export default async function HomePage({ params }: Props) {
       <section id="fleet" className="section scroll-mt-[var(--header-h)] bg-primary text-white">
         <div className="container">
           <SectionHeading eyebrow={c.fleet.eyebrow} title={c.fleet.title} text={c.fleet.text} dark />
-          <Rail className="grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <Rail className="lg:grid-cols-4">
             {fleet.map((v) => (
               <VehicleCard key={v.slug} v={v} dark whatsapp={links.vehicle(v)} call={links.call} />
             ))}

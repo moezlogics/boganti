@@ -12,7 +12,7 @@ import { Rich } from "@/components/site/Rich";
 import { Icon } from "@/components/site/Icon";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { JsonLd } from "@/components/site/JsonLd";
-import { CtaBand, FeatureGrid, HeroButtons, Stats, bookingHref, Rail } from "@/components/site/blocks";
+import { CtaBand, FeatureGrid, HeroButtons, HeroPhoto, Stats, bookingHref, Rail } from "@/components/site/blocks";
 import { PackageCard, VehicleCard } from "@/components/site/cards";
 import { PageFaqs } from "@/components/site/PageFaqs";
 
@@ -52,7 +52,7 @@ export default async function SupercarsPage({ params }: Props) {
       />
 
       <section className="relative isolate flex min-h-[calc(100svh-var(--header-h))] items-center overflow-hidden bg-primary text-white">
-        <Image src={mediaUrl(c.hero.image)} alt={cars[0]?.name ?? ""} fill priority sizes="100vw" className="-z-20 object-cover" />
+        <HeroPhoto src={mediaUrl(c.hero.image)} alt={cars[0]?.name} />
         <div className="absolute inset-0 -z-10 bg-gradient-hero" />
         <div className="container py-20 text-center">
           <div className="mx-auto max-w-4xl animate-fade-up">
@@ -89,7 +89,7 @@ export default async function SupercarsPage({ params }: Props) {
       <section id="fleet" className="section scroll-mt-[var(--header-h)]">
         <div className="container">
           <SectionHeading eyebrow={c.fleet.eyebrow} title={c.fleet.title} text={c.fleet.text} />
-          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
             {cars.map((v, i) => (
               <VehicleCard key={v.slug} v={v} priority={i < 2} whatsapp={links.vehicle(v)} call={links.call} />
             ))}

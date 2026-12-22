@@ -11,11 +11,13 @@ export const SETTING_FIELDS = {
   SITE_NAME: { group: "branding", label: "Site name", type: "text" },
   LEGAL_NAME: { group: "branding", label: "Company name (footer copyright, invoices)", type: "text" },
   SITE_LOGO: { group: "branding", label: "Logo", type: "image" },
+  LOGO_SIZE_MOBILE: { group: "branding", label: "Logo size on phones (height)", type: "size", min: 24, max: 96 },
+  LOGO_SIZE_DESKTOP: { group: "branding", label: "Logo size on computers (height)", type: "size", min: 24, max: 140 },
   SITE_FAVICON: { group: "branding", label: "Favicon / app icon (square PNG, 512×512)", type: "image" },
   BRAND_GOLD: { group: "branding", label: "Gold accent (buttons, highlights)", type: "color" },
   BRAND_DARK: { group: "branding", label: "Dark colour (text, dark sections, footer)", type: "color" },
   BRAND_BACKGROUND: { group: "branding", label: "Page background", type: "color" },
-  DEFAULT_OG_IMAGE: { group: "branding", label: "Default social share image (1200×630)", type: "image" },
+  DEFAULT_OG_IMAGE: { group: "branding", label: "Social share image: homepage and pages without their own photo (1200×630)", type: "image" },
 
   // Contact
   PHONE: { group: "contact", label: "Phone number (calls)", type: "text" },
@@ -53,10 +55,10 @@ export const SETTING_FIELDS = {
 
   // Languages
   ARABIC_ENABLED: { group: "languages", label: "Arabic language switch on the website", type: "boolean" },
-} as const satisfies Record<string, { group: SettingGroup; label: string; type: SettingType; dir?: "rtl" }>;
+} as const satisfies Record<string, { group: SettingGroup; label: string; type: SettingType; dir?: "rtl"; min?: number; max?: number }>;
 
 export type SettingGroup = "branding" | "contact" | "social" | "seo" | "languages";
-export type SettingType = "text" | "textarea" | "image" | "color" | "url" | "boolean";
+export type SettingType = "text" | "textarea" | "image" | "color" | "url" | "boolean" | "size";
 export type SettingKey = keyof typeof SETTING_FIELDS;
 
 export const SETTING_GROUPS: { id: SettingGroup; label: string; hint: string }[] = [
@@ -71,6 +73,8 @@ export const SETTING_DEFAULTS: Record<SettingKey, string> = {
   SITE_NAME: "Boganti",
   LEGAL_NAME: "Boganti Luxury Rentals",
   SITE_LOGO: "/media/logo-new.jpg",
+  LOGO_SIZE_MOBILE: "52",
+  LOGO_SIZE_DESKTOP: "60",
   SITE_FAVICON: "/media/favicon.png",
   BRAND_GOLD: "#EEAD2B",
   BRAND_DARK: "#161514",
@@ -109,10 +113,18 @@ export type SiteSettings = Record<SettingKey, string> & {
   /** Site default for the WhatsApp button on vehicles and tours. */
   listingWhatsapp: boolean;
   listingCall: boolean;
+  /** Logo height in pixels. */
+  logoHeight: { mobile: number; desktop: number };
   socialLinks: { network: "Instagram" | "Facebook" | "TikTok" | "YouTube" | "X"; url: string }[];
 };
 
 const BOOLEAN_KEYS = ["ARABIC_ENABLED", "OPEN_24_7", "LISTING_WHATSAPP", "LISTING_CALL"] as const;
+
+/** A size setting as whole pixels inside its allowed range. */
+function sizeValue(key: "LOGO_SIZE_MOBILE" | "LOGO_SIZE_DESKTOP", value: string): number {
+  const { min, max } = SETTING_FIELDS[key];
+  return Math.min(max, Math.max(min, Math.round(Number(value)) || Number(SETTING_DEFAULTS[key])));
+}
 
 export function parseSettings(map: Record<string, string>): SiteSettings {
   const raw = {} as Record<SettingKey, string>;
@@ -143,6 +155,7 @@ export function parseSettings(map: Record<string, string>): SiteSettings {
     open247: raw.OPEN_24_7 !== "false",
     listingWhatsapp: raw.LISTING_WHATSAPP !== "false",
     listingCall: raw.LISTING_CALL !== "false",
+    logoHeight: { mobile: sizeValue("LOGO_SIZE_MOBILE", raw.LOGO_SIZE_MOBILE), desktop: sizeValue("LOGO_SIZE_DESKTOP", raw.LOGO_SIZE_DESKTOP) },
     socialLinks,
   };
 }
@@ -175,6 +188,12 @@ export function hexToHsl(hex: string | null | undefined): [number, number, numbe
     h *= 60;
   }
   return [Math.round(h), Math.round(s * 100), Math.round(l * 100)];
+}
+
+/** Logo height and the header height that fits it, on phones and from 768px up. */
+export function logoCss({ logoHeight }: Pick<SiteSettings, "logoHeight">): string {
+  const vars = (h: number) => `html:root{--logo-h:${h}px;--header-h:${Math.max(76, h + 16)}px}`;
+  return `${vars(logoHeight.mobile)}@media(min-width:768px){${vars(logoHeight.desktop)}}`;
 }
 
 /** CSS variables for the brand colours chosen in the admin. */

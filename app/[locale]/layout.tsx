@@ -7,8 +7,9 @@ import { getMessages, getTranslations, setRequestLocale } from "next-intl/server
 import { routing } from "@/i18n/routing";
 import { getPageContent, getSiteSettings } from "@/lib/queries/site";
 import { getCategories, getFooterPages } from "@/lib/queries/catalog";
-import { themeCss } from "@/lib/settings";
-import { absoluteUrl, mediaUrl, SITE_URL } from "@/lib/url";
+import { logoCss, themeCss } from "@/lib/settings";
+import { getSiteLogo } from "@/lib/image-info";
+import { mediaUrl, shareImage, SITE_URL } from "@/lib/url";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { telLink, waLink } from "@/lib/whatsapp";
@@ -45,7 +46,7 @@ export async function generateMetadata(): Promise<Metadata> {
     icons: { icon: [{ url: icon }], apple: [{ url: icon === "/media/favicon.png" ? "/media/apple-touch-icon.png" : icon }] },
     verification: { google: settings.GSC_VERIFICATION || undefined, other },
     formatDetection: { telephone: false },
-    openGraph: { images: [absoluteUrl(mediaUrl(settings.DEFAULT_OG_IMAGE))] },
+    openGraph: { images: [shareImage(settings.DEFAULT_OG_IMAGE, settings.SITE_NAME)] },
   };
 }
 
@@ -68,12 +69,13 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   ]);
   const clientMessages = Object.fromEntries(CLIENT_NAMESPACES.map((ns) => [ns, messages[ns]]));
   const carLinks = categories.map((c) => ({ href: `/${c.slug}`, label: c.name }));
-  const css = themeCss(settings);
+  const css = themeCss(settings) + logoCss(settings);
+  const logo = await getSiteLogo(settings);
 
   return (
     <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className={`${playfair.variable} ${inter.variable} ${cairo.variable}`} suppressHydrationWarning>
       <head>
-        {css && <style dangerouslySetInnerHTML={{ __html: css }} />}
+        <style dangerouslySetInnerHTML={{ __html: css }} />
         <JsonLd data={[businessSchema(settings, loc), websiteSchema(settings, loc)]} />
       </head>
       <body className="min-h-dvh pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0">
@@ -82,7 +84,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         </a>
         <NextIntlClientProvider messages={clientMessages}>
           <SiteHeader
-            logo={mediaUrl(settings.SITE_LOGO)}
+            logo={logo}
             siteName={settings.SITE_NAME}
             badgeValue={global.header.badgeValue}
             badgeLabel={global.header.badgeLabel}
@@ -95,6 +97,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           <main id="main">{children}</main>
           <SiteFooter
             settings={settings}
+            logo={logo}
             description={global.footer.description}
             hoursTitle={global.footer.hoursTitle}
             hoursLabel={global.footer.hoursLabel}
@@ -104,7 +107,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
             carLinks={carLinks}
             footerPages={footerPages.map((p) => ({ slug: p.slug, title: p.title }))}
           />
-          <ChatWidget whatsapp={settings.WHATSAPP} logo={mediaUrl(settings.SITE_LOGO)} {...global.chat} />
+          <ChatWidget whatsapp={settings.WHATSAPP} logo={logo} {...global.chat} />
           <BottomNav />
           <Toaster containerAriaLabel={locale === "ar" ? "الإشعارات" : "Notifications"} />
         </NextIntlClientProvider>

@@ -1,13 +1,15 @@
-import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import type { SiteSettings } from "@/lib/settings";
 import { formatPhone, telLink, waLink } from "@/lib/whatsapp";
+import type { SiteLogo } from "@/lib/image-info";
+import { Logo } from "./Logo";
 import { SocialIcon } from "./SocialIcon";
 
 type Props = {
   settings: SiteSettings;
+  logo: SiteLogo;
   description: string;
   hoursTitle: string;
   hoursLabel: string;
@@ -18,7 +20,7 @@ type Props = {
   footerPages: { slug: string; title: string }[];
 };
 
-export async function SiteFooter({ settings, description, hoursTitle, hoursLabel, badgeValue, badgeLabel, locale, carLinks, footerPages }: Props) {
+export async function SiteFooter({ settings, logo, description, hoursTitle, hoursLabel, badgeValue, badgeLabel, locale, carLinks, footerPages }: Props) {
   const t = await getTranslations({ locale, namespace: "common" });
   const nav = await getTranslations({ locale, namespace: "nav" });
   const address = locale === "ar" ? settings.ADDRESS_AR || settings.ADDRESS : settings.ADDRESS;
@@ -38,7 +40,7 @@ export async function SiteFooter({ settings, description, hoursTitle, hoursLabel
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_0%,hsl(var(--gold)/0.10),transparent_55%)]" />
       <div className="container relative grid gap-12 py-16 md:grid-cols-2 md:py-20 lg:grid-cols-12">
         <div className="lg:col-span-4">
-          <Image src={settings.SITE_LOGO} alt={nav("logo", { name: settings.SITE_NAME })} width={64} height={64} className="h-16 w-16 rounded-full object-cover ring-1 ring-gold/40" />
+          <Logo logo={logo} alt={nav("logo", { name: settings.SITE_NAME })} onDark />
           <p className="mt-5 font-display text-3xl font-bold text-gold">{settings.SITE_NAME.toUpperCase()}</p>
           <p className="mt-3 max-w-sm leading-relaxed text-white/65">{description}</p>
           {settings.socialLinks.length > 0 && (
@@ -157,7 +159,7 @@ export async function SiteFooter({ settings, description, hoursTitle, hoursLabel
           </p>
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
             {footerPages.map((p) => (
-              <Link key={p.slug} href={`/${p.slug}`} className="hover:text-gold">
+              <Link key={p.slug} href={`/${p.slug}`} className="py-2 hover:text-gold">
                 {p.title}
               </Link>
             ))}
