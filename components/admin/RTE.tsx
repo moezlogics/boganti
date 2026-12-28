@@ -39,7 +39,8 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MediaPicker } from "./kit";
+import { MediaPicker, UploadList } from "./media-fields";
+import { useUploads } from "./uploads";
 
 function Btn({ on, active, label, children, disabled }: { on: () => void; active?: boolean; label: string; children: React.ReactNode; disabled?: boolean }) {
   return (
@@ -75,11 +76,24 @@ function SmallBtn({ on, children, danger }: { on: () => void; children: React.Re
 
 type Panel = null | "link" | "youtube";
 
+/** Puts photos after the cursor. A photo that is selected (the one just added) stays; it is not replaced. */
+function addImages(editor: Editor, urls: string[]) {
+  const at = editor.state.selection.to;
+  editor
+    .chain()
+    .focus()
+    .insertContentAt(
+      at,
+      urls.map((src) => ({ type: "image", attrs: { src, alt: "" } })),
+    )
+    .run();
+}
+
 function Toolbar({ editor, source, setSource }: { editor: Editor; source: boolean; setSource: (v: boolean) => void }) {
   const [panel, setPanel] = useState<Panel>(null);
   const [url, setUrl] = useState("");
   const [newTab, setNewTab] = useState(false);
-  const [lib, setLib] = useState(false);
+  const [lib, setLib] = useState<null | "add" | "replace">(null);
   const urlRef = useRef<HTMLInputElement>(null);
 
   // Re-read only what the toolbar shows, so typing does not re-render the whole form.
@@ -197,7 +211,7 @@ function Toolbar({ editor, source, setSource }: { editor: Editor; source: boolea
           <Minus className="h-4 w-4" />
         </Btn>
         <Sep />
-        <Btn label="Image from the media library" on={() => setLib(true)} active={s.image}>
+        <Btn label="Photos" on={() => setLib("add")} active={s.image}>
           <ImageIcon className="h-4 w-4" />
         </Btn>
         <Btn
@@ -306,7 +320,7 @@ function Toolbar({ editor, source, setSource }: { editor: Editor; source: boolea
             placeholder="e.g. Lamborghini Urus parked at Dubai Marina"
             className="h-7 min-w-[220px] flex-1 text-xs"
           />
-          <SmallBtn on={() => setLib(true)}>Replace</SmallBtn>
+          <SmallBtn on={() => setLib("replace")}>Replace</SmallBtn>
           <SmallBtn danger on={() => editor.chain().focus().deleteSelection().run()}>
             Remove
           </SmallBtn>
@@ -329,11 +343,12 @@ function Toolbar({ editor, source, setSource }: { editor: Editor; source: boolea
       )}
 
       <MediaPicker
-        open={lib}
-        onClose={() => setLib(false)}
-        onPick={(src) => {
-          if (s.image) editor.chain().focus().updateAttributes("image", { src }).run();
-          else editor.chain().focus().setImage({ src, alt: "" }).run();
+        open={lib !== null}
+        multiple={lib === "add"}
+        onClose={() => setLib(null)}
+        onPick={(urls) => {
+          if (lib === "replace") editor.chain().focus().updateAttributes("image", { src: urls[0] }).run();
+          else addImages(editor, urls);
         }}
       />
     </div>
@@ -349,6 +364,13 @@ function countWords(html: string) {
 export function RTE({ value, onChange, dir, id }: { value: string; onChange: (html: string) => void; dir?: "rtl" | "ltr"; id?: string }) {
   const [source, setSource] = useState(false);
   const [html, setHtml] = useState(value || "");
+  // Photos dropped into the text or pasted from the clipboard are uploaded and placed at the cursor.
+  const current = useRef<Editor | null>(null);
+  const up = useUploads((files) => {
+    if (current.current) addImages(current.current, files.map((f) => f.url));
+  });
+  const addFiles = useRef(up.add);
+  addFiles.current = up.add;
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -366,6 +388,22 @@ export function RTE({ value, onChange, dir, id }: { value: string; onChange: (ht
         ...(dir ? { dir } : {}),
         ...(id ? { id } : {}),
       },
+      handlePaste: (_view, event) => {
+        const files = [...(event.clipboardData?.files || [])].filter((f) => f.type.startsWith("image/"));
+        // Text copied from Word also carries a picture of itself; then the text is what is wanted.
+        if (!files.length || event.clipboardData?.getData("text/plain")) return false;
+        addFiles.current(files);
+        return true;
+      },
+      handleDrop: (view, event, _slice, moved) => {
+        const files = event.dataTransfer?.files;
+        if (moved || !files?.length) return false;
+        event.preventDefault();
+        const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
+        if (at) current.current?.commands.setTextSelection(at.pos);
+        addFiles.current(files);
+        return true;
+      },
       handleKeyDown: (_view, event) => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
           event.preventDefault();
@@ -381,6 +419,8 @@ export function RTE({ value, onChange, dir, id }: { value: string; onChange: (ht
       onChange(out);
     },
   });
+
+  current.current = editor;
 
   // Replace the content when the value changes from outside (e.g. auto-translate).
   useEffect(() => {
@@ -405,6 +445,11 @@ export function RTE({ value, onChange, dir, id }: { value: string; onChange: (ht
   return (
     <div data-rte={id ?? "rte"} className="overflow-hidden rounded-md border bg-background focus-within:ring-2 focus-within:ring-ring">
       {editor ? <Toolbar editor={editor} source={source} setSource={toggleSource} /> : <div className="h-11 border-b" />}
+      {up.items.length > 0 && (
+        <div className="border-b p-2">
+          <UploadList items={up.items} onRetry={up.retry} onDismiss={up.dismiss} />
+        </div>
+      )}
       {source ? (
         <textarea
           value={html}

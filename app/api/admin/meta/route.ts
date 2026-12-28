@@ -3,6 +3,7 @@ import { z } from "zod";
 import { audit, withAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { invalidate, TAGS } from "@/lib/cache";
+import { cleanMediaPath } from "@/lib/media-path";
 import { mergeTranslations } from "@/lib/i18n-content";
 
 export const GET = withAdmin(async () => {
@@ -25,7 +26,7 @@ export const PUT = withAdmin(async (req, _ctx, user) => {
   const b = Body.parse(await req.json());
   const existing = await prisma.pageMeta.findUnique({ where: { path: b.path } });
   const translations = mergeTranslations(existing?.translations, b.ar) as object;
-  const data = { title: b.title, description: b.description, keywords: b.keywords, ogImage: b.ogImage || null, noindex: b.noindex, translations };
+  const data = { title: b.title, description: b.description, keywords: b.keywords, ogImage: cleanMediaPath(b.ogImage || "") || null, noindex: b.noindex, translations };
   const row = await prisma.pageMeta.upsert({ where: { path: b.path }, update: data, create: { path: b.path, ...data } });
   invalidate(TAGS.meta);
   await audit(user, "update", "page title", b.path, b.title);

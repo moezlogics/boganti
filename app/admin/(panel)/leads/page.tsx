@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Copy, Loader2, Mail, Phone, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { LEAD_STATUSES, LEAD_TYPES } from "@/lib/placements";
 import { AdminHeader, EmptyState, ErrorBox, LoadingRows, api, errorMessage, inputClass } from "@/components/admin/kit";
+import { useUnsaved } from "@/components/admin/use-unsaved";
 import { LEAD_STATUS_LABEL, LeadBadge, leadTypeLabel } from "@/components/admin/lead-labels";
 import { SocialIcon } from "@/components/site/SocialIcon";
 
@@ -46,8 +47,17 @@ const fmtTime = (d: string) => new Date(d).toLocaleString("en-GB", { day: "numer
 const RENTAL: Record<string, string> = { hourly: "Hourly", daily: "Daily", weekly: "Weekly", "30min": "30 minutes", "60min": "60 minutes", "one-way": "One way", return: "Return" };
 const PAY: Record<string, string> = { cash: "Cash", card: "Card", bank: "Bank transfer" };
 
+/** WhatsApp needs the country code: "050 123 4567" is a UAE number, "00971…" is the same as "+971…". */
+function waNumber(phone: string) {
+  const digits = phone.replace(/[^0-9]/g, "");
+  if (phone.trim().startsWith("+")) return digits;
+  if (digits.startsWith("00")) return digits.slice(2);
+  if (digits.startsWith("0")) return `971${digits.slice(1)}`;
+  return /^5\d{8}$/.test(digits) ? `971${digits}` : digits;
+}
+
 function waHref(lead: Lead) {
-  const digits = lead.phone.replace(/[^0-9]/g, "");
+  const digits = waNumber(lead.phone);
   const first = lead.name.split(" ")[0];
   const text = `Hello ${first}, this is Boganti about your ${lead.itemLabel || leadTypeLabel(lead.type).toLowerCase()} request${lead.startDate ? ` for ${fmtDate(lead.startDate)}` : ""}.`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
@@ -103,7 +113,15 @@ function Inbox() {
   async function update(lead: Lead, body: { status?: string; notes?: string | null }) {
     try {
       const row = await api<Lead>(`/api/admin/leads/${lead.id}`, { method: "PATCH", body });
-      setData((d) => (d ? { ...d, rows: d.rows.map((r) => (r.id === row.id ? { ...r, ...row } : r)) } : d));
+      setData((d) => {
+        if (!d) return d;
+        const counts = { ...d.counts };
+        if (lead.status !== row.status) {
+          counts[lead.status] = Math.max(0, (counts[lead.status] ?? 0) - 1);
+          counts[row.status] = (counts[row.status] ?? 0) + 1;
+        }
+        return { ...d, counts, rows: d.rows.map((r) => (r.id === row.id ? { ...r, ...row } : r)) };
+      });
       toast.success(body.status ? `Marked as ${LEAD_STATUS_LABEL[body.status].toLowerCase()}` : "Notes saved");
       router.refresh();
     } catch (e) {
@@ -215,18 +233,28 @@ function LeadDrawer({ lead, onClose, onUpdate, onDelete }: { lead: Lead; onClose
   const [notes, setNotes] = useState(lead.notes || "");
   const [saving, setSaving] = useState(false);
   useEffect(() => setNotes(lead.notes || ""), [lead.id, lead.notes]);
+  const unsaved = notes !== (lead.notes || "");
+  useUnsaved(unsaved);
+  const close = () => (!unsaved || window.confirm("The note is not saved. Close without saving it?")) && onClose();
+  const closeRef = useRef(close);
+  closeRef.current = close;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
+    const scroll = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    return () => {
+      document.body.style.overflow = scroll;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
 
   const rows: [string, string | null][] = [
     ["Type", leadTypeLabel(lead.type)],
     ["Item", lead.itemLabel],
     ["Rental", lead.rentalType ? RENTAL[lead.rentalType] || lead.rentalType : null],
-    ["Date", [fmtDate(lead.startDate), lead.endDate ? `→ ${fmtDate(lead.endDate)}` : ""].filter(Boolean).join(" ") || null],
-    ["Time", [lead.pickupTime, lead.returnTime ? `→ ${lead.returnTime}` : ""].filter(Boolean).join(" ") || null],
+    ["Date", [fmtDate(lead.startDate), lead.endDate ? `to ${fmtDate(lead.endDate)}` : ""].filter(Boolean).join(" ") || null],
+    ["Time", [lead.pickupTime, lead.returnTime ? `to ${lead.returnTime}` : ""].filter(Boolean).join(" ") || null],
     ["Pickup", lead.pickupLocation],
     ["Drop-off", lead.dropoffLocation],
     ["Guests", lead.guests ? String(lead.guests) : null],
@@ -241,7 +269,7 @@ function LeadDrawer({ lead, onClose, onUpdate, onDelete }: { lead: Lead; onClose
 
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={`Request from ${lead.name}`}>
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/40" onClick={close} />
       <div className="absolute inset-y-0 end-0 flex w-full max-w-lg flex-col bg-card shadow-2xl">
         <div className="flex items-start justify-between gap-3 border-b p-5">
           <div className="min-w-0">
@@ -250,7 +278,7 @@ function LeadDrawer({ lead, onClose, onUpdate, onDelete }: { lead: Lead; onClose
               {lead.phone}
             </p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-md p-2 hover:bg-accent" aria-label="Close">
+          <button type="button" onClick={close} className="rounded-md p-2 hover:bg-accent" aria-label="Close">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -273,7 +301,7 @@ function LeadDrawer({ lead, onClose, onUpdate, onDelete }: { lead: Lead; onClose
             <p className="mb-2 text-sm font-medium">Status</p>
             <div className="flex flex-wrap gap-1.5">
               {LEAD_STATUSES.map((s) => (
-                <button key={s} type="button" onClick={() => onUpdate(lead, { status: s })} className={cn("rounded-full border px-3 py-1.5 text-sm", lead.status === s ? "border-ink bg-ink text-white" : "hover:bg-accent")}>
+                <button key={s} type="button" disabled={lead.status === s} onClick={() => onUpdate(lead, { status: s })} className={cn("rounded-full border px-3 py-1.5 text-sm", lead.status === s ? "border-ink bg-ink text-white" : "hover:bg-accent")}>
                   {LEAD_STATUS_LABEL[s]}
                 </button>
               ))}
@@ -307,7 +335,7 @@ function LeadDrawer({ lead, onClose, onUpdate, onDelete }: { lead: Lead; onClose
               type="button"
               size="sm"
               className="mt-2"
-              disabled={saving || notes === (lead.notes || "")}
+              disabled={saving || !unsaved}
               onClick={async () => {
                 setSaving(true);
                 await onUpdate(lead, { notes: notes || null });
@@ -323,9 +351,14 @@ function LeadDrawer({ lead, onClose, onUpdate, onDelete }: { lead: Lead; onClose
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => {
-              navigator.clipboard.writeText(rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n") + `\nName: ${lead.name}\nPhone: ${lead.phone}`);
-              toast.success("Copied");
+            onClick={async () => {
+              const text = [`Name: ${lead.name}`, `Phone: ${lead.phone}`, lead.email && `Email: ${lead.email}`, ...rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`), lead.message && `Message: ${lead.message}`].filter(Boolean).join("\n");
+              try {
+                await navigator.clipboard.writeText(text);
+                toast.success("Copied");
+              } catch {
+                toast.error("This browser did not allow copying.");
+              }
             }}
           >
             <Copy className="me-1.5 h-4 w-4" /> Copy details

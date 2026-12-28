@@ -1,3 +1,4 @@
+import { categoryPath } from "@/lib/category-path";
 import Image from "next/image";
 import Link from "next/link";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -7,7 +8,7 @@ import { getPageContent, getSiteSettings } from "@/lib/queries/site";
 import { getCategories, getVehicles } from "@/lib/queries/catalog";
 import { buildMetadata } from "@/lib/seo";
 import { breadcrumbSchema } from "@/lib/schema";
-import { mediaUrl } from "@/lib/url";
+import { mediaUrl, photoUrl } from "@/lib/url";
 import { money } from "@/lib/utils";
 import { waLink } from "@/lib/whatsapp";
 import { listingLinks } from "@/lib/listing-contact";
@@ -95,8 +96,8 @@ export default async function LargeVehiclesPage({ params }: Props) {
             <h2 className="mb-10 text-center font-display text-3xl font-bold md:text-4xl">{c.otherTitle}</h2>
             <Rail className="md:grid-cols-3 md:gap-6">
               {others.map((cat) => (
-                <Link key={cat.slug} href={`/${cat.slug}`} className="group relative isolate flex min-h-[260px] flex-col justify-end overflow-hidden rounded-3xl p-6 text-white">
-                  <Image src={mediaUrl(cat.image)} alt={cat.name} fill sizes="(min-width:768px) 33vw, 100vw" className="-z-20 object-cover transition-transform duration-700 group-hover:scale-105" />
+                <Link key={cat.slug} href={categoryPath(cat.slug)} className="group relative isolate flex min-h-[260px] flex-col justify-end overflow-hidden rounded-3xl p-6 text-white">
+                  <Image src={photoUrl(cat.image)} alt={cat.name} fill sizes="(min-width:768px) 33vw, 100vw" className="-z-20 object-cover transition-transform duration-700 group-hover:scale-105" />
                   <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 to-black/10" />
                   <h3 className="font-display text-2xl font-bold">{cat.name}</h3>
                   <p className="mt-1 text-sm text-white/75">{cat.cardDescription}</p>

@@ -1,38 +1,51 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Film, ImagePlus, Library, Loader2, Plus, Trash2, Upload, X } from "lucide-react";
-import { toast } from "sonner";
+import { Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { ICON_NAMES, Icon } from "@/components/site/Icon";
+import { useUploadsRunning } from "./uploads";
 
 /* ------------------------------------------------------------------ API */
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  /** Form field the message is about, when the server names one. */
+  field?: string;
+  /** Places that still use a file that was about to be deleted. */
+  usedIn?: string[];
+  constructor(message: string, status: number, extra: { field?: string; usedIn?: string[] } = {}) {
     super(message);
     this.status = status;
+    this.field = extra.field;
+    this.usedIn = extra.usedIn;
   }
 }
 
 /** JSON request to the admin API. The session cookie goes along automatically. */
 export async function api<T = unknown>(url: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-  const isForm = typeof FormData !== "undefined" && init.body instanceof FormData;
-  const res = await fetch(url, {
-    method: init.method || (init.body ? "POST" : "GET"),
-    headers: init.body && !isForm ? { "Content-Type": "application/json" } : undefined,
-    body: init.body ? (isForm ? (init.body as FormData) : JSON.stringify(init.body)) : undefined,
-    cache: "no-store",
-  });
+  const method = init.method || (init.body ? "POST" : "GET");
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers: init.body ? { "Content-Type": "application/json" } : undefined,
+      body: init.body ? JSON.stringify(init.body) : undefined,
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError(method === "GET" ? "No connection. Check your internet and try again." : "No connection, so nothing was saved. Check your internet and try again.", 0);
+  }
   if (res.status === 401) {
-    window.location.href = `/admin/login?next=${encodeURIComponent(window.location.pathname)}`;
+    // While saving, stay on the page: leaving would throw away everything typed.
+    if (method !== "GET") throw new ApiError("You were signed out. Sign in again in a new tab, then come back here and save again.", 401);
+    window.location.href = `/admin/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
     throw new ApiError("Please sign in again.", 401);
   }
   const json = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(json?.error || `Request failed (${res.status})`, res.status);
+  if (!res.ok) throw new ApiError(json?.error || `The server did not answer (${res.status}). Try again in a minute.`, res.status, { field: json?.field, usedIn: json?.usedIn });
   return json?.data as T;
 }
 
@@ -61,12 +74,6 @@ export function useApi<T>(url: string | null) {
     reload();
   }, [reload]);
   return { data, setData, error, loading, reload };
-}
-
-export async function uploadFile(file: File): Promise<{ url: string }> {
-  const form = new FormData();
-  form.append("file", file);
-  return api<{ url: string }>("/api/admin/media", { method: "POST", body: form });
 }
 
 /* ------------------------------------------------------------------ Layout bits */
@@ -133,14 +140,19 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
   );
 }
 
-export function Field({ label, hint, children, className, htmlFor, required }: { label: string; hint?: React.ReactNode; children: React.ReactNode; className?: string; htmlFor?: string; required?: boolean }) {
+export function Field({ label, hint, error, children, className, htmlFor, required, name }: { label: string; hint?: React.ReactNode; error?: string; children: React.ReactNode; className?: string; htmlFor?: string; required?: boolean; name?: string }) {
   return (
-    <div className={cn("space-y-1.5", className)}>
+    <div data-field={name} className={cn("scroll-mt-24 space-y-1.5", error && "rounded-lg border border-red-300 bg-red-50/60 p-2.5", className)}>
       <label htmlFor={htmlFor} className="block text-sm font-medium">
         {label}
         {required && <span className="text-red-600"> *</span>}
       </label>
       {children}
+      {error && (
+        <p className="text-xs font-medium text-red-700" role="alert">
+          {error}
+        </p>
+      )}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
@@ -159,234 +171,94 @@ export function Toggle({ checked, onChange, label, hint, id }: { checked: boolea
 }
 
 export const inputClass =
-  "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1";
+  "flex w-full rounded-md border border-input bg-background px-3 py-2 text-base md:text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1";
 
-/* ------------------------------------------------------------------ Media */
+/** Which old line each new line came from; null for a line that was just added. */
+export type LineMap = (number | null)[];
 
-type MediaRow = { id: string; url: string; name: string; mime: string };
-
-/** Modal that lists the media library and returns the picked URL. */
-export function MediaPicker({ open, onClose, onPick, kind = "image" }: { open: boolean; onClose: () => void; onPick: (url: string) => void; kind?: "image" | "video" }) {
-  const { data, loading } = useApi<MediaRow[]>(open ? "/api/admin/media" : null);
-  const [q, setQ] = useState("");
-  const up = useUpload((url) => {
-    onPick(url);
-    onClose();
-  });
-  if (!open) return null;
-  const term = q.trim().toLowerCase();
-  const rows = (data || []).filter((m) => (kind === "video" ? m.mime.startsWith("video/") : m.mime.startsWith("image/")) && (!term || m.name.toLowerCase().includes(term)));
-  return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Media library" onClick={onClose}>
-      <div className="max-h-[85vh] w-full max-w-3xl overflow-hidden rounded-xl bg-card shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex flex-wrap items-center gap-2 border-b p-4">
-          <p className="me-auto font-semibold">Media library</p>
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" aria-label="Search media" className="h-9 w-40" />
-          <input ref={up.input} type="file" accept={kind === "video" ? "video/mp4,video/webm" : "image/*"} className="hidden" onChange={(e) => up.onFile(e.target.files?.[0])} />
-          <Button type="button" size="sm" disabled={up.busy} onClick={() => up.input.current?.click()}>
-            {up.busy ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <Upload className="me-1.5 h-4 w-4" />} Upload new
-          </Button>
-          <button type="button" onClick={onClose} className="rounded-md p-1.5 hover:bg-accent" aria-label="Close">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-        <div className="max-h-[70vh] overflow-y-auto p-4">
-          {loading ? (
-            <LoadingRows rows={3} />
-          ) : rows.length === 0 ? (
-            <EmptyState title={term ? "No matches" : "Nothing uploaded yet"} text={term ? "Try another name." : "Use “Upload new” above to add a file."} />
-          ) : (
-            <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-              {rows.map((m) => (
-                <li key={m.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onPick(m.url);
-                      onClose();
-                    }}
-                    className="group block w-full overflow-hidden rounded-lg border text-start hover:ring-2 hover:ring-gold"
-                  >
-                    {m.mime.startsWith("video/") ? (
-                      <span className="flex aspect-square items-center justify-center bg-muted">
-                        <Film className="h-8 w-8 text-muted-foreground" />
-                      </span>
-                    ) : (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={m.url} alt="" className="aspect-square w-full object-cover" loading="lazy" />
-                    )}
-                    <span className="block truncate px-2 py-1 text-xs">{m.name}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+/** Moves Arabic lines along with their English lines after lines were added or removed. */
+export function followLines(ar: unknown, map: LineMap): string[] {
+  const old = Array.isArray(ar) ? (ar as unknown[]) : [];
+  return map.map((i) => (i !== null && typeof old[i] === "string" ? (old[i] as string) : ""));
 }
 
-function useUpload(onDone: (url: string) => void) {
-  const [busy, setBusy] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  async function onFile(file: File | undefined) {
-    if (!file) return;
-    setBusy(true);
-    try {
-      const row = await uploadFile(file);
-      onDone(row.url);
-      toast.success("Uploaded");
-    } catch (e) {
-      toast.error(errorMessage(e, "Upload failed"));
-    } finally {
-      setBusy(false);
-      if (input.current) input.current.value = "";
-    }
-  }
-  return { busy, input, onFile };
-}
-
-/** One image: preview, path box, upload and library buttons. */
-export function ImageField({ value, onChange, id }: { value: string; onChange: (url: string) => void; id?: string }) {
-  const { busy, input, onFile } = useUpload(onChange);
-  const [lib, setLib] = useState(false);
-  return (
-    <div className="flex items-start gap-3">
-      <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {value ? <img src={value} alt="" className="h-full w-full object-contain" /> : <ImagePlus className="h-6 w-6 text-muted-foreground" aria-hidden />}
-      </div>
-      <div className="min-w-0 flex-1 space-y-2">
-        <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder="/uploads/… or /media/…" />
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant="outline" onClick={() => input.current?.click()} disabled={busy}>
-            {busy ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <ImagePlus className="me-1.5 h-4 w-4" />}
-            Upload
-          </Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => setLib(true)}>
-            <Library className="me-1.5 h-4 w-4" /> Library
-          </Button>
-          {value && (
-            <Button type="button" size="sm" variant="ghost" onClick={() => onChange("")}>
-              <X className="me-1 h-4 w-4" /> Remove
-            </Button>
-          )}
-        </div>
-        <input ref={input} type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
-      </div>
-      <MediaPicker open={lib} onClose={() => setLib(false)} onPick={onChange} />
-    </div>
-  );
-}
-
-export function VideoField({ value, onChange, id }: { value: string; onChange: (url: string) => void; id?: string }) {
-  const { busy, input, onFile } = useUpload(onChange);
-  const [lib, setLib] = useState(false);
-  return (
-    <div className="space-y-2">
-      <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder="/videos/… or /uploads/…mp4" />
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" variant="outline" onClick={() => input.current?.click()} disabled={busy}>
-          {busy ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <Film className="me-1.5 h-4 w-4" />}
-          Upload MP4
-        </Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => setLib(true)}>
-          <Library className="me-1.5 h-4 w-4" /> Library
-        </Button>
-        {value && (
-          <Button type="button" size="sm" variant="ghost" onClick={() => onChange("")}>
-            <X className="me-1 h-4 w-4" /> Remove
-          </Button>
-        )}
-      </div>
-      {value && <video src={value} className="max-h-40 rounded-lg border" muted controls preload="metadata" />}
-      <p className="text-xs text-muted-foreground">Keep videos short and under 10 MB (MP4, H.264) so pages stay fast.</p>
-      <input ref={input} type="file" accept="video/mp4,video/webm" hidden onChange={(e) => onFile(e.target.files?.[0])} />
-      <MediaPicker open={lib} onClose={() => setLib(false)} onPick={onChange} kind="video" />
-    </div>
-  );
-}
-
-/** Several images with order arrows. */
-export function ImagesField({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
-  const { busy, input, onFile } = useUpload((url) => onChange([...value, url]));
-  const [lib, setLib] = useState(false);
-  const move = (i: number, d: number) => {
-    const next = [...value];
-    const [x] = next.splice(i, 1);
-    next.splice(i + d, 0, x);
-    onChange(next);
+/** A list of short texts, one per row. Enter starts the next line; pasting several lines fills several rows. */
+export function StringsField({ value, onChange, dir, placeholder, englishHints }: { value: string[]; onChange: (v: string[], map?: LineMap) => void; dir?: "rtl" | "ltr"; placeholder?: string; englishHints?: string[] }) {
+  const rows = englishHints ? englishHints.map((_, i) => value[i] ?? "") : value;
+  const box = useRef<HTMLDivElement>(null);
+  const focusRow = useRef<number | null>(null);
+  useEffect(() => {
+    if (focusRow.current === null) return;
+    box.current?.querySelectorAll<HTMLInputElement>("input")[focusRow.current]?.focus();
+    focusRow.current = null;
+  }, [rows.length]);
+  const insert = (at: number, lines: string[]) => {
+    focusRow.current = at + lines.length - 1;
+    const old = rows.map((_, i) => i);
+    onChange([...rows.slice(0, at), ...lines, ...rows.slice(at)], [...old.slice(0, at), ...lines.map(() => null), ...old.slice(at)]);
   };
   return (
-    <div className="space-y-3">
-      {value.length > 0 && (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {value.map((src, i) => (
-            <li key={src + i} className="overflow-hidden rounded-lg border bg-card">
-              <div className="relative aspect-[4/3] bg-muted">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={src} alt="" className="h-full w-full object-cover" />
-                {i === 0 && <span className="absolute start-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">Main</span>}
-              </div>
-              <div className="flex items-center justify-between p-1">
-                <div className="flex">
-                  <Button type="button" size="icon" variant="ghost" className="h-8 w-8" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move earlier">
-                    <ArrowUp className="h-4 w-4 -rotate-90 rtl:rotate-90" />
-                  </Button>
-                  <Button type="button" size="icon" variant="ghost" className="h-8 w-8" disabled={i === value.length - 1} onClick={() => move(i, 1)} aria-label="Move later">
-                    <ArrowDown className="h-4 w-4 -rotate-90 rtl:rotate-90" />
-                  </Button>
-                </div>
-                <Button type="button" size="icon" variant="ghost" className="h-8 w-8 text-red-600" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label="Remove photo">
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" variant="outline" onClick={() => input.current?.click()} disabled={busy}>
-          {busy ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <ImagePlus className="me-1.5 h-4 w-4" />}
-          Upload photo
-        </Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => setLib(true)}>
-          <Library className="me-1.5 h-4 w-4" /> From library
-        </Button>
-      </div>
-      <input ref={input} type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
-      <MediaPicker open={lib} onClose={() => setLib(false)} onPick={(url) => onChange([...value, url])} />
-    </div>
-  );
-}
-
-/** A list of short texts, one per row. */
-export function StringsField({ value, onChange, dir, placeholder, englishHints }: { value: string[]; onChange: (v: string[]) => void; dir?: "rtl" | "ltr"; placeholder?: string; englishHints?: string[] }) {
-  const rows = englishHints ? englishHints.map((_, i) => value[i] ?? "") : value;
-  return (
-    <div className="space-y-2">
+    <div className="space-y-2" ref={box}>
       {rows.map((v, i) => (
         <div key={i} className="flex items-center gap-2">
           <Input
             dir={dir}
             value={v}
+            aria-label={`Line ${i + 1}`}
             placeholder={englishHints?.[i] || placeholder}
             onChange={(e) => {
               const next = [...rows];
               next[i] = e.target.value;
               onChange(next);
             }}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              if (englishHints) box.current?.querySelectorAll<HTMLInputElement>("input")[i + 1]?.focus();
+              else if (v.trim()) insert(i + 1, [""]);
+            }}
+            onPaste={(e) => {
+              const lines = e.clipboardData
+                .getData("text")
+                .split(/\r?\n/)
+                .map((x) => x.replace(/^\s*(?:[-*•✓✔]|\d+[.)])\s+/, "").trim())
+                .filter(Boolean);
+              if (lines.length < 2) return;
+              e.preventDefault();
+              if (englishHints) {
+                const next = [...rows];
+                lines.forEach((x, k) => i + k < next.length && (next[i + k] = x));
+                onChange(next);
+              } else if (v.trim()) insert(i + 1, lines);
+              else {
+                const old = rows.map((_, k) => k);
+                focusRow.current = i + lines.length - 1;
+                onChange([...rows.slice(0, i), ...lines, ...rows.slice(i + 1)], [...old.slice(0, i + 1), ...lines.slice(1).map(() => null), ...old.slice(i + 1)]);
+              }
+            }}
           />
           {!englishHints && (
-            <Button type="button" size="icon" variant="ghost" className="shrink-0 text-red-600" onClick={() => onChange(rows.filter((_, j) => j !== i))} aria-label="Remove line">
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="shrink-0 text-red-600"
+              onClick={() => {
+                const keep = rows.map((_, j) => j).filter((j) => j !== i);
+                onChange(
+                  keep.map((j) => rows[j]),
+                  keep,
+                );
+              }}
+              aria-label={`Remove line ${i + 1}`}
+            >
               <Trash2 className="h-4 w-4" />
             </Button>
           )}
         </div>
       ))}
       {!englishHints && (
-        <Button type="button" size="sm" variant="outline" onClick={() => onChange([...rows, ""])}>
+        <Button type="button" size="sm" variant="outline" onClick={() => insert(rows.length, [""])}>
           <Plus className="me-1.5 h-4 w-4" /> Add line
         </Button>
       )}
@@ -412,7 +284,37 @@ export function IconSelect({ value, onChange, id }: { value: string; onChange: (
   );
 }
 
-/** Asks before running a destructive action. */
-export function useConfirm() {
-  return (message: string) => window.confirm(message);
+/** Enter in a one-line box must not save a half-filled form; the Save button (or Ctrl+S) does that. */
+export function ignoreEnter(e: React.KeyboardEvent) {
+  const t = e.target as HTMLElement;
+  if (e.key === "Enter" && t instanceof HTMLInputElement && !["submit", "button", "checkbox", "radio", "file"].includes(t.type)) e.preventDefault();
+}
+
+/** Bar with the Save button at the bottom of every form. Waits for photos that are still uploading; Ctrl+S (Cmd+S) saves. */
+export function SaveBar({ dirty, saving, label = "Save", onSave, children }: { dirty: boolean; saving: boolean; label?: string; onSave: () => void; children?: React.ReactNode }) {
+  const uploading = useUploadsRunning();
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "s") return;
+      e.preventDefault();
+      if (!document.querySelector("[role=dialog][aria-modal=true]")) button.current?.click();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:start-64">
+      <div className="mx-auto flex max-w-6xl items-center justify-end gap-3 px-1 sm:px-3 lg:px-5">
+        <span className="min-w-0 truncate text-xs text-amber-700" role="status">
+          {uploading > 0 ? `Uploading ${uploading} ${uploading === 1 ? "file" : "files"}, please wait…` : dirty ? "Unsaved changes" : ""}
+        </span>
+        {children}
+        <Button ref={button} type="button" onClick={onSave} disabled={saving || uploading > 0} className="min-w-28 shrink-0">
+          {saving || uploading > 0 ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <Save className="me-1.5 h-4 w-4" />}
+          {label}
+        </Button>
+      </div>
+    </div>
+  );
 }

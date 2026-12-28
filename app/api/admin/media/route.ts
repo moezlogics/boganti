@@ -2,23 +2,21 @@ import { NextResponse } from "next/server";
 import { audit, withAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { saveUpload } from "@/lib/upload";
+import { mediaUsage } from "@/lib/admin/media-usage";
 
-export const GET = withAdmin(async () => {
-  const rows = await prisma.media.findMany({ orderBy: { createdAt: "desc" }, take: 500 });
-  return NextResponse.json({ data: rows });
+/** Every uploaded file, newest first. ?usage=1 also says where each one is used. */
+export const GET = withAdmin(async (req) => {
+  const withUsage = new URL(req.url).searchParams.get("usage") === "1";
+  const [rows, used] = await Promise.all([prisma.media.findMany({ orderBy: { createdAt: "desc" }, take: 5000 }), withUsage ? mediaUsage() : null]);
+  return NextResponse.json({ data: used ? rows.map((r) => ({ ...r, usedIn: used.get(r.url) ?? [] })) : rows });
 });
 
-/** POST multipart/form-data with "file". */
+/** POST multipart/form-data with "file". One file per request; the admin sends several requests for many photos. */
 export const POST = withAdmin(async (req, _ctx, user) => {
-  const form = await req.formData();
-  const file = form.get("file");
-  if (!(file instanceof File)) return NextResponse.json({ error: "No file received." }, { status: 400 });
-  let saved;
-  try {
-    saved = await saveUpload(file);
-  } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : "Upload failed" }, { status: 400 });
-  }
+  const form = await req.formData().catch(() => null);
+  const file = form?.get("file");
+  if (!(file instanceof File)) return NextResponse.json({ error: "The file did not arrive completely. Try again." }, { status: 400 });
+  const saved = await saveUpload(file);
   const row = await prisma.media.create({ data: { url: saved.url, name: saved.name, mime: saved.mime, size: saved.size } });
   await audit(user, "create", "media", row.id, saved.name);
   return NextResponse.json({ data: row }, { status: 201 });

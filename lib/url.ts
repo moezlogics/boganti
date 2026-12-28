@@ -14,6 +14,10 @@ export function mediaUrl(src: string | null | undefined): string {
   return src.startsWith("/") ? src : `/${src}`;
 }
 
+/** Shown for a car, category or article that has no photo yet. */
+export const FALLBACK_PHOTO = "/media/dubai-luxury-car.jpg";
+export const photoUrl = (src: string | null | undefined) => mediaUrl(src) || FALLBACK_PHOTO;
+
 /** Size of the pictures made by app/share for link previews. */
 export const SHARE_IMAGE = { width: 1200, height: 630 } as const;
 

@@ -7,9 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { AdminHeader, ErrorBox, Field, ImageField, LoadingRows, Toggle, api, errorMessage, useApi } from "@/components/admin/kit";
+import { AdminHeader, ErrorBox, Field, LoadingRows, Toggle, api, errorMessage, useApi } from "@/components/admin/kit";
+import { ImageField } from "@/components/admin/media-fields";
+import { useUploadsRunning } from "@/components/admin/uploads";
+import { useUnsaved } from "@/components/admin/use-unsaved";
 
-type Meta = { path: string; title: string; description: string; keywords: string; ogImage: string | null; noindex: boolean; translations: { ar?: { title?: string; description?: string; keywords?: string } } };
+type Meta = { /** Just added here, not saved yet. */ fresh?: boolean; path: string; title: string; description: string; keywords: string; ogImage: string | null; noindex: boolean; translations: { ar?: { title?: string; description?: string; keywords?: string } } };
 
 function Counter({ value, max }: { value: string; max: number }) {
   const n = value.length;
@@ -17,16 +20,21 @@ function Counter({ value, max }: { value: string; max: number }) {
 }
 
 function MetaRow({ row, onSaved, onDeleted }: { row: Meta; onSaved: (m: Meta) => void; onDeleted: () => void }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!row.fresh);
   const [v, setV] = useState(row);
   const [ar, setAr] = useState(row.translations?.ar || {});
   const [busy, setBusy] = useState(false);
+  const uploading = useUploadsRunning() > 0;
+  const dirty = JSON.stringify([v.title, v.description, v.keywords, v.ogImage || null, v.noindex, ar]) !== JSON.stringify([row.title, row.description, row.keywords, row.ogImage || null, row.noindex, row.translations?.ar || {}]);
+  useUnsaved(dirty);
   const site = typeof window !== "undefined" ? window.location.host : "boganti.com";
 
   async function save() {
     setBusy(true);
     try {
       const saved = await api<Meta>("/api/admin/meta", { method: "PUT", body: { ...v, ogImage: v.ogImage || null, ar } });
+      setV(saved);
+      setAr(saved.translations?.ar || {});
       onSaved(saved);
       toast.success("Saved");
     } catch (e) {
@@ -41,8 +49,9 @@ function MetaRow({ row, onSaved, onDeleted }: { row: Meta; onSaved: (m: Meta) =>
       <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 p-4 text-start" aria-expanded={open}>
         <span className="min-w-0 flex-1">
           <span className="block font-mono text-xs text-muted-foreground">{row.path}</span>
-          <span className="block truncate font-medium">{row.title}</span>
+          <span className={cn("block truncate font-medium", !row.title && "text-muted-foreground")}>{row.title || "Built-in title"}</span>
         </span>
+        {dirty && <span className="shrink-0 text-xs text-amber-700">Unsaved</span>}
         {row.noindex && <span className="rounded bg-red-100 px-2 py-0.5 text-xs text-red-700">Hidden from Google</span>}
         <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
       </button>
@@ -54,7 +63,7 @@ function MetaRow({ row, onSaved, onDeleted }: { row: Meta; onSaved: (m: Meta) =>
               {site}
               {v.path === "/" ? "" : v.path}
             </p>
-            <p className="truncate text-lg text-[#1a0dab]">{v.title || "(no title)"}</p>
+            <p className="truncate text-lg text-[#1a0dab]">{v.title || "(empty: the page keeps its built-in title)"}</p>
             <p className="line-clamp-2 text-sm text-muted-foreground">{v.description}</p>
           </div>
           <Field label="Title" hint={<Counter value={v.title} max={60} />}>
@@ -85,6 +94,7 @@ function MetaRow({ row, onSaved, onDeleted }: { row: Meta; onSaved: (m: Meta) =>
               variant="ghost"
               className="text-red-600"
               onClick={async () => {
+                if (row.fresh) return onDeleted();
                 if (!window.confirm("Remove this custom title? The page falls back to its built-in title.")) return;
                 try {
                   await api(`/api/admin/meta?path=${encodeURIComponent(row.path)}`, { method: "DELETE" });
@@ -97,7 +107,7 @@ function MetaRow({ row, onSaved, onDeleted }: { row: Meta; onSaved: (m: Meta) =>
             >
               <Trash2 className="me-1.5 h-4 w-4" /> Remove
             </Button>
-            <Button type="button" onClick={save} disabled={busy}>
+            <Button type="button" onClick={save} disabled={busy || uploading}>
               {busy ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <Save className="me-1.5 h-4 w-4" />} Save
             </Button>
           </div>
@@ -117,10 +127,11 @@ export default function MetaPage() {
         className="mb-4 flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          const p = newPath.trim();
+          // A full link pasted from the address bar works too.
+          const p = newPath.trim().replace(/^https?:\/\/[^/]+/i, "").split(/[?#]/)[0].replace(/(.)\/+$/, "$1") || "/";
           if (!p.startsWith("/")) return toast.error("The path must start with /");
           if (data?.some((m) => m.path === p)) return toast.error("That path is already in the list");
-          setData([...(data || []), { path: p, title: "", description: "", keywords: "", ogImage: null, noindex: false, translations: {} }]);
+          setData([{ fresh: true, path: p, title: "", description: "", keywords: "", ogImage: null, noindex: false, translations: {} }, ...(data || [])]);
           setNewPath("");
         }}
       >
@@ -136,7 +147,7 @@ export default function MetaPage() {
       ) : (
         <ul className="space-y-2">
           {data?.map((m) => (
-            <MetaRow key={m.path} row={m} onSaved={(saved) => setData(data.map((x) => (x.path === saved.path ? saved : x)))} onDeleted={() => setData(data.filter((x) => x.path !== m.path))} />
+            <MetaRow key={m.path} row={m} onSaved={(saved) => setData((d) => (d || []).map((x) => (x.path === saved.path ? saved : x)))} onDeleted={() => setData((d) => (d || []).filter((x) => x.path !== m.path))} />
           ))}
         </ul>
       )}

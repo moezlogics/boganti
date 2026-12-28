@@ -5,6 +5,7 @@ import { audit, withAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { invalidate, TAGS } from "@/lib/cache";
 import { withDefaults } from "@/lib/i18n-content";
+import { cleanMediaDeep } from "@/lib/media-path";
 import { PAGE_DEFAULTS, PAGE_LIST, type PageKey } from "@/lib/content/pages";
 
 type Ctx = { params: Promise<{ key: string }> };
@@ -38,7 +39,7 @@ export const PUT = withAdmin<Ctx>(async (req, ctx, user) => {
   if (!key) return NextResponse.json({ error: "Unknown page" }, { status: 404 });
   const body = Body.parse(await req.json());
   if (JSON.stringify(body).length > 1_500_000) return NextResponse.json({ error: "Content is too large." }, { status: 413 });
-  const data = body.en as Prisma.InputJsonValue;
+  const data = cleanMediaDeep(body.en) as Prisma.InputJsonValue;
   const dataAr = body.ar as Prisma.InputJsonValue;
   await prisma.pageContent.upsert({ where: { key }, update: { data, dataAr }, create: { key, data, dataAr } });
   invalidate(TAGS.content);

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, ExternalLink, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { inferFields, type InferredField } from "@/lib/content/infer";
 import { FIELD_LABELS } from "@/lib/content/pages";
-import { AdminHeader, ErrorBox, Field, IconSelect, ImageField, ImagesField, LoadingRows, StringsField, Toggle, VideoField, api, errorMessage } from "./kit";
+import { AdminHeader, ErrorBox, Field, IconSelect, LoadingRows, SaveBar, StringsField, Toggle, api, errorMessage, followLines } from "./kit";
+import { ImageField, ImagesField, VideoField } from "./media-fields";
+import { useUploadsRunning } from "./uploads";
+import { useUnsaved } from "./use-unsaved";
 import { AutoTranslateButton, type TranslateJob } from "./AutoTranslate";
 import { RELATED_ADMIN } from "@/lib/admin/related";
 
@@ -63,6 +66,30 @@ function collectJobs(fields: InferredField[], en: unknown, ar: unknown, path: Pa
   }
 }
 
+/** Leaves out empty lines of text lists, together with the Arabic line next to each. */
+function withoutEmptyLines(fields: InferredField[], en: unknown, ar: unknown): [unknown, unknown] {
+  if (!en || typeof en !== "object") return [en, ar];
+  const outEn = { ...(en as Doc) };
+  const outAr = ar && typeof ar === "object" ? { ...(ar as Doc) } : ar;
+  const put = (key: string, a: unknown, b: unknown) => {
+    outEn[key] = a;
+    if (outAr && typeof outAr === "object" && b !== undefined) (outAr as Doc)[key] = b;
+  };
+  for (const f of fields) {
+    const a = outEn[f.key];
+    const b = getAt(ar, [f.key]);
+    if (f.kind === "strings" && Array.isArray(a)) {
+      const keep = a.map((_, i) => i).filter((i) => String(a[i] ?? "").trim());
+      if (keep.length < a.length) put(f.key, keep.map((i) => a[i]), Array.isArray(b) ? followLines(b, keep) : b);
+    } else if (f.kind === "group") put(f.key, ...withoutEmptyLines(f.fields, a, b));
+    else if (f.kind === "list" && !isImageListField(f) && Array.isArray(a)) {
+      const pairs = a.map((item, i) => withoutEmptyLines(f.item, item, Array.isArray(b) ? b[i] : undefined));
+      put(f.key, pairs.map((x) => x[0]), Array.isArray(b) ? pairs.map((x) => x[1] ?? null) : b);
+    }
+  }
+  return [outEn, outAr];
+}
+
 function hasArabicText(fields: InferredField[]): boolean {
   return fields.some((f) => (f.kind === "text" && f.translatable) || (f.kind === "strings" && f.translatable) || (f.kind === "group" && hasArabicText(f.fields)) || (f.kind === "list" && !isImageListField(f) && hasArabicText(f.item)));
 }
@@ -86,20 +113,25 @@ export function ContentEditor({ pageKey }: { pageKey: string }) {
       .catch((e) => setError(errorMessage(e)));
   }, [pageKey]);
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  const edits = useRef(0);
+  const uploading = useUploadsRunning() > 0;
+  useUnsaved(dirty || uploading);
 
   const fields = useMemo(() => (doc ? inferFields(doc.defaults, FIELD_LABELS) : []), [doc]);
 
   async function save() {
+    if (saving) return;
     setSaving(true);
+    const at = edits.current;
     try {
-      await api(`/api/admin/content/${pageKey}`, { method: "PUT", body: { en, ar } });
-      setDirty(false);
+      const [cleanEn, cleanAr] = withoutEmptyLines(fields, en, ar) as [Doc, Doc];
+      await api(`/api/admin/content/${pageKey}`, { method: "PUT", body: { en: cleanEn, ar: cleanAr } });
+      // Something typed while saving stays, and still counts as unsaved.
+      if (edits.current === at) {
+        setEn(cleanEn);
+        setAr(cleanAr);
+        setDirty(false);
+      }
       toast.success("Saved. The website shows the change now.");
     } catch (e) {
       toast.error(errorMessage(e));
@@ -108,16 +140,22 @@ export function ContentEditor({ pageKey }: { pageKey: string }) {
     }
   }
 
-  if (error) return <ErrorBox message={error} />;
+  if (error) return <ErrorBox message={error} onRetry={() => window.location.reload()} />;
   if (!doc) return <LoadingRows rows={8} />;
 
-  const setEnAt = (p: Path, v: unknown) => {
-    setEn((d) => setAt(d, p, v));
+  const touch = () => {
+    edits.current++;
     setDirty(true);
   };
+  // A function gets the value as it is at that moment, e.g. for photos that finish uploading later.
+  const resolve = (d: Doc, p: Path, v: unknown) => setAt(d, p, typeof v === "function" ? v(getAt(d, p)) : v);
+  const setEnAt = (p: Path, v: unknown) => {
+    setEn((d) => resolve(d, p, v));
+    touch();
+  };
   const setArAt = (p: Path, v: unknown) => {
-    setAr((d) => setAt(d, p, v));
-    setDirty(true);
+    setAr((d) => resolve(d, p, v));
+    touch();
   };
 
   return (
@@ -147,8 +185,8 @@ export function ContentEditor({ pageKey }: { pageKey: string }) {
           <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Cards, prices and lists on this page are edited in</p>
           <div className="flex flex-wrap gap-1.5">
             {RELATED_ADMIN[doc.key].map((r) => (
-              <Link key={r.href} href={r.href} title={r.hint} className="rounded-full border bg-background px-3 py-1 hover:border-ink hover:bg-accent">
-                {r.label} →
+              <Link key={r.href} href={r.href} title={r.hint} className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3 py-1 hover:border-ink hover:bg-accent">
+                {r.label} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             ))}
           </div>
@@ -177,7 +215,7 @@ export function ContentEditor({ pageKey }: { pageKey: string }) {
                 for (const [k, v] of Object.entries(values)) next = setAt(next, JSON.parse(k) as Path, v);
                 return next;
               });
-              setDirty(true);
+              touch();
             }}
           />
         </div>
@@ -187,15 +225,7 @@ export function ContentEditor({ pageKey }: { pageKey: string }) {
         {fields.map((f) => (lang === "ar" && !hasArabicText([f]) ? null : <Section key={f.key} field={f} lang={lang} en={en} ar={ar} path={[f.key]} setEn={setEnAt} setAr={setArAt} />))}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 p-3 backdrop-blur lg:start-64">
-        <div className="mx-auto flex max-w-6xl items-center justify-end gap-3 px-1 sm:px-3 lg:px-5">
-          {dirty && <span className="text-xs text-amber-700">Unsaved changes</span>}
-          <Button type="button" onClick={save} disabled={saving} className="min-w-28">
-            {saving ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <Save className="me-1.5 h-4 w-4" />}
-            Save
-          </Button>
-        </div>
-      </div>
+      <SaveBar dirty={dirty} saving={saving} onSave={save} />
     </div>
   );
 }
@@ -321,7 +351,14 @@ function FieldEditor({ field: f, path, lang, en, ar, setEn, setAr }: { field: In
     case "strings":
       return (
         <Field label={f.label} className={span}>
-          <StringsField value={(enV as string[]) || []} onChange={(v) => setEn(path, v)} />
+          <StringsField
+            value={(enV as string[]) || []}
+            onChange={(v, map) => {
+              setEn(path, v);
+              // Arabic lines move along with their English lines.
+              if (map && Array.isArray(arV)) setAr(path, followLines(arV, map));
+            }}
+          />
         </Field>
       );
     case "group":
@@ -339,7 +376,7 @@ function FieldEditor({ field: f, path, lang, en, ar, setEn, setAr }: { field: In
       if (isImageListField(f)) {
         return (
           <Field label={f.label} className="sm:col-span-2">
-            <ImagesField value={(enV as string[]) || []} onChange={(v) => setEn(path, v)} />
+            <ImagesField value={(enV as string[]) || []} onChange={(v) => setEn(path, typeof v === "function" ? (prev: unknown) => v((prev as string[]) || []) : v)} />
           </Field>
         );
       }
@@ -358,7 +395,8 @@ function ListEditor({ field: f, path, ...ctx }: { field: Extract<InferredField, 
   };
   const move = (i: number, d: number) => {
     const a = [...list];
-    const b = [...arList];
+    // Same length as the English list, so every Arabic item keeps its place.
+    const b = list.map((_, k) => arList[k] ?? null);
     const [x] = a.splice(i, 1);
     a.splice(i + d, 0, x);
     const [y] = b.splice(i, 1);

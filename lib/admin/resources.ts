@@ -4,6 +4,7 @@
  * change here (plus the Prisma column). Safe to import in client components.
  */
 import { TRANSLATABLE, type TranslatableKind } from "@/lib/translatable";
+import { categoryPath } from "@/lib/category-path";
 import { PACKAGE_FILTERS, PACKAGE_PLACEMENTS, REVIEW_PLACEMENTS } from "@/lib/placements";
 
 export type FieldType =
@@ -52,6 +53,8 @@ export type ResourceDef = {
   titleField: string;
   subtitle?: (row: Record<string, unknown>) => string;
   imageField?: string;
+  /** Things that keep an item from showing properly on the website; shown in the form and the list. */
+  checks?: (row: Record<string, unknown>) => string[];
   /** Path on the website where an item can be seen. */
   publicPath?: (row: Record<string, unknown>) => string | null;
   fields: FieldDef[];
@@ -62,7 +65,7 @@ export type ResourceDef = {
   filters?: { field: string; label: string; options: readonly { value: string; label: string }[]; array?: boolean }[];
 };
 
-/** Per-listing WhatsApp button; empty follows Admin → Site settings → Contact. */
+/** Per-listing WhatsApp button; empty follows Admin → Site settings › Contact. */
 const whatsappField = (what: string): FieldDef => ({
   name: "whatsappButton",
   label: "WhatsApp button",
@@ -71,11 +74,13 @@ const whatsappField = (what: string): FieldDef => ({
     { value: "show", label: "Show" },
     { value: "hide", label: "Hide" },
   ],
-  emptyLabel: "Site default (Site settings → Contact)",
+  emptyLabel: "Site default (Site settings › Contact)",
   hint: `Show or hide the WhatsApp button for this ${what}, whatever the site-wide setting is.`,
 });
 
 const aed = (v: unknown) => (typeof v === "number" ? `AED ${v.toLocaleString("en-US")}` : "");
+
+const empty = (v: unknown) => !Array.isArray(v) || v.length === 0;
 
 const placementOptions = PACKAGE_PLACEMENTS.map((p) => ({ value: p.id, label: p.label }));
 const reviewOptions = REVIEW_PLACEMENTS.map((p) => ({ value: p.id, label: p.label }));
@@ -97,6 +102,11 @@ export const RESOURCES: ResourceDef[] = [
     subtitle: (r) => [r.typeLabel, r.pricePerDay ? `${aed(r.pricePerDay)}/day` : r.price30Min ? `${aed(r.price30Min)} / 30 min` : ""].filter(Boolean).join(" · "),
     imageField: "images",
     publicPath: (r) => `/vehicle/${r.slug}`,
+    checks: (r) => [
+      ...(empty(r.categories) && !r.price30Min && !r.price60Min ? ["No category is ticked, so this car is missing from the car lists."] : []),
+      ...(empty(r.images) ? ["It has no photo yet."] : []),
+      ...(!r.pricePerDay && !r.pricePerHour && !r.price30Min && !r.price60Min ? ["It has no price yet."] : []),
+    ],
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     searchFields: ["name", "brand", "slug"],
     tags: ["vehicles", "categories"],
@@ -110,7 +120,7 @@ export const RESOURCES: ResourceDef[] = [
       { name: "badge", label: "Badge", type: "text", hint: "Small label on the photo, e.g. Most Popular" },
       { name: "categories", label: "Categories", type: "categories", hint: "Which category pages show this vehicle." },
       { name: "description", label: "Description", type: "textarea", wide: true },
-      { name: "images", label: "Photos", type: "images", wide: true, hint: "The first photo is the main one. Use the arrows to change the order." },
+      { name: "images", label: "Photos", type: "images", wide: true, hint: "Choose as many photos as you like at once. The first one is the main photo; drag a photo or use its buttons to change the order." },
       { name: "video", label: "Video (optional)", type: "video", wide: true },
       { name: "pricePerDay", label: "Price per day (AED)", type: "number", section: "Prices" },
       { name: "pricePerHour", label: "Price per hour (AED)", type: "number" },
@@ -147,13 +157,13 @@ export const RESOURCES: ResourceDef[] = [
     titleField: "name",
     subtitle: (r) => [r.vehicleCount ? `${r.vehicleCount} vehicles` : "", r.fromPrice ? `from ${aed(r.fromPrice)}/day` : ""].filter(Boolean).join(" · "),
     imageField: "image",
-    publicPath: (r) => (r.listed ? `/${r.slug}` : null),
+    publicPath: (r) => (r.listed ? categoryPath(String(r.slug)) : null),
     orderBy: [{ sortOrder: "asc" }],
     searchFields: ["name", "slug"],
     tags: ["categories"],
     fields: [
       { name: "name", label: "Name", type: "text", required: true },
-      { name: "slug", label: "URL slug", type: "slug", from: "name", hint: "Must match the page address, e.g. luxury-cars." },
+      { name: "slug", label: "URL slug", type: "slug", from: "name", hint: "Luxury Cars, Supercars, Family Cars, Large Vehicles and Off-road have their own page, so their address cannot change. A new category opens as a tab of the Car Rental page." },
       { name: "homeDescription", label: "Text on the home page card", type: "textarea", wide: true },
       { name: "cardDescription", label: "Text on the Car Rental page card", type: "textarea", wide: true },
       { name: "image", label: "Card photo", type: "image", wide: true },
@@ -177,6 +187,7 @@ export const RESOURCES: ResourceDef[] = [
     titleField: "title",
     subtitle: (r) => [aed(r.price), Array.isArray(r.placements) ? `${r.placements.length} section(s)` : ""].filter(Boolean).join(" · "),
     imageField: "image",
+    checks: (r) => (empty(r.placements) ? ["Nothing is ticked under “Show in”, so it does not show on any page."] : []),
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     searchFields: ["title", "slug"],
     tags: ["packages"],
@@ -199,7 +210,7 @@ export const RESOURCES: ResourceDef[] = [
       { name: "groupSize", label: "Group size", type: "text" },
       { name: "vehicleLabel", label: "Vehicle", type: "text" },
       { name: "difficulty", label: "Difficulty", type: "text" },
-      { name: "rating", label: "Rating (0–5)", type: "float" },
+      { name: "rating", label: "Rating (0–5)", type: "float", max: 5 },
       { name: "reviewCount", label: "Number of reviews", type: "number" },
       { name: "highlights", label: "Highlights", type: "strings", wide: true },
       { name: "inclusions", label: "What's included", type: "strings", wide: true },
@@ -247,6 +258,7 @@ export const RESOURCES: ResourceDef[] = [
     titleField: "authorName",
     subtitle: (r) => [r.location, `${r.rating}★`].filter(Boolean).join(" · "),
     imageField: "avatar",
+    checks: (r) => (empty(r.placements) ? ["No page is ticked under “Show on”, so it does not show anywhere."] : []),
     orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
     searchFields: ["authorName", "body"],
     tags: ["testimonials"],
@@ -272,6 +284,7 @@ export const RESOURCES: ResourceDef[] = [
     kind: "faq",
     titleField: "question",
     subtitle: (r) => (Array.isArray(r.placements) ? r.placements.join(", ") : ""),
+    checks: (r) => (empty(r.placements) ? ["No page is ticked under “Show on”, so it does not show anywhere."] : []),
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     searchFields: ["question", "answer"],
     tags: ["faqs"],
@@ -341,9 +354,9 @@ export const RESOURCES: ResourceDef[] = [
     model: "redirect",
     label: "Redirects",
     singular: "redirect",
-    description: "Send old links to new pages (for example after renaming a vehicle). 301 = permanent, keeps Google ranking.",
+    description: "Send old links to new pages. When you change the address of a vehicle, article or page, its redirect is added here by itself. A new redirect works within a minute.",
     titleField: "source",
-    subtitle: (r) => `→ ${r.destination} · ${r.permanent ? "301" : "302"} · ${r.hits ?? 0} hits`,
+    subtitle: (r) => `to ${r.destination} · ${r.permanent ? "301" : "302"} · ${r.hits ?? 0} hits`,
     orderBy: [{ createdAt: "desc" }],
     searchFields: ["source", "destination"],
     tags: ["redirects"],

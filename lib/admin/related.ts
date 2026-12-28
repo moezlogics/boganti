@@ -11,8 +11,8 @@ export const RELATED_ADMIN: Record<string, RelatedLink[]> = {
   ],
   home: [
     { label: "Car categories", href: "/admin/categories", hint: "The category cards" },
-    { label: "Home → Travel Packages", href: pkg("home-packages") },
-    { label: "Home → Off-Road Experiences", href: pkg("home-offroad") },
+    { label: "Home › Travel Packages", href: pkg("home-packages") },
+    { label: "Home › Off-Road Experiences", href: pkg("home-offroad") },
     { label: "Airport transfer classes", href: "/admin/transfers" },
     { label: "Vehicles", href: "/admin/vehicles", hint: "Switch on “Show on home” for the fleet section" },
     { label: "Blog articles", href: "/admin/blog" },

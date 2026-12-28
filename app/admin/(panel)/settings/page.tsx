@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Loader2, Save } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SETTING_DEFAULTS, SETTING_FIELDS, SETTING_GROUPS, type SettingKey, type SettingType } from "@/lib/settings";
-import { AdminHeader, ErrorBox, Field, ImageField, LoadingRows, Panel, Toggle, api, errorMessage, useApi } from "@/components/admin/kit";
+import { AdminHeader, ErrorBox, Field, LoadingRows, Panel, SaveBar, Toggle, api, errorMessage, useApi } from "@/components/admin/kit";
+import { ImageField } from "@/components/admin/media-fields";
+import { useUploadsRunning } from "@/components/admin/uploads";
+import { useUnsaved } from "@/components/admin/use-unsaved";
 
 /** Slider for the logo height, with the logo shown at its real size. */
 function LogoSize({ id, value, min, max, onChange, logo }: { id: string; value: string; min: number; max: number; onChange: (v: string) => void; logo: string }) {
@@ -29,14 +30,21 @@ export default function SettingsPage() {
   const { data, loading, error, reload } = useApi<Record<SettingKey, string>>("/api/admin/settings");
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const edits = useRef(0);
+  const uploading = useUploadsRunning() > 0;
+  useUnsaved(dirty || uploading);
   useEffect(() => {
     if (data) setValues(data);
   }, [data]);
 
   async function save() {
+    if (busy) return;
     setBusy(true);
+    const at = edits.current;
     try {
       await api("/api/admin/settings", { method: "PUT", body: values });
+      if (edits.current === at) setDirty(false);
       toast.success("Settings saved");
     } catch (e) {
       toast.error(errorMessage(e));
@@ -61,7 +69,11 @@ export default function SettingsPage() {
                 .map((k) => {
                   const f: { label: string; type: SettingType; dir?: "rtl"; min?: number; max?: number } = SETTING_FIELDS[k];
                   const v = values[k] ?? "";
-                  const set = (x: string) => setValues((s) => ({ ...s, [k]: x }));
+                  const set = (x: string) => {
+                    setValues((s) => ({ ...s, [k]: x }));
+                    edits.current++;
+                    setDirty(true);
+                  };
                   const id = `s-${k}`;
                   if (f.type === "boolean") return <Toggle key={k} id={id} checked={v !== "false"} onChange={(c) => set(c ? "true" : "false")} label={f.label} />;
                   return (
@@ -87,13 +99,7 @@ export default function SettingsPage() {
           </Panel>
         ))}
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 p-3 backdrop-blur lg:start-64">
-        <div className="mx-auto flex max-w-6xl justify-end px-1 sm:px-3 lg:px-5">
-          <Button type="button" onClick={save} disabled={busy} className="min-w-28">
-            {busy ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <Save className="me-1.5 h-4 w-4" />} Save settings
-          </Button>
-        </div>
-      </div>
+      <SaveBar dirty={dirty} saving={busy} label="Save settings" onSave={save} />
     </div>
   );
 }

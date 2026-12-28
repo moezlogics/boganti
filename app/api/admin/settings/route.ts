@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { audit, withAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { invalidate, TAGS } from "@/lib/cache";
+import { cleanMediaPath } from "@/lib/media-path";
 import { SETTING_DEFAULTS, SETTING_FIELDS, type SettingKey, type SettingType } from "@/lib/settings";
 
 export const GET = withAdmin(async () => {
@@ -34,6 +35,7 @@ export const PUT = withAdmin(async (req, _ctx, user) => {
     // People often paste the whole <meta … content="CODE"> tag; keep just the code.
     if ((key === "GSC_VERIFICATION" || key === "BING_VERIFICATION") && /content=/i.test(value)) value = /content=["']([^"']+)["']/i.exec(value)?.[1]?.trim() ?? value;
     if (key === "GA_ID") value = value.toUpperCase();
+    if (field.type === "image") value = cleanMediaPath(value);
     const fail = (hint: string) => NextResponse.json({ error: `${field.label}: ${hint}` }, { status: 400 });
     if (value && field.type === "color" && !/^#[0-9a-f]{6}$/i.test(value)) return fail("use a colour like #EEAD2B");
     if (value && field.type === "url" && !/^https?:\/\/[^\s"'<>]+$/i.test(value)) return fail("must be a full link starting with https://");

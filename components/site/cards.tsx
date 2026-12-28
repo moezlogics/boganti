@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { ArrowRight, Calendar, Check, Clock, Gauge, MapPin, Phone, Star, Timer, Users, Zap } from "lucide-react";
 import type { BlogPost, Package, Testimonial, TransferClass, Vehicle } from "@prisma/client";
 import { cn, money, percentOff } from "@/lib/utils";
-import { mediaUrl } from "@/lib/url";
+import { mediaUrl, photoUrl } from "@/lib/url";
 import { bookingHref } from "./blocks";
 import { SocialIcon } from "./SocialIcon";
 
@@ -45,8 +45,6 @@ function CardCall({ href, name, label, dark }: { href: string; name: string; lab
   );
 }
 
-const FALLBACK = "/media/dubai-luxury-car.jpg";
-
 /* ------------------------------------------------------------------ Vehicle */
 
 /**
@@ -71,7 +69,7 @@ export function VehicleCard({
   call?: string | null;
 }) {
   const t = useTranslations("common");
-  const img = mediaUrl(v.images[0] || FALLBACK);
+  const img = photoUrl(v.images[0]);
   const isBuggy = !!(v.price30Min || v.price60Min);
   const muted = dark ? "text-white/55" : "text-muted-foreground";
   return (
@@ -379,7 +377,7 @@ export function PostCard({ p, locale, featured, priority }: { p: BlogPost; local
   return (
     <article className={cn("group flex flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-card transition-all duration-500 hover:-translate-y-1 hover:shadow-elegant", featured && "md:col-span-2 md:flex-row")}>
       <Link href={`/blog/${p.slug}`} className={cn("relative block overflow-hidden", featured ? "aspect-[16/10] md:aspect-auto md:w-1/2" : "aspect-[16/10]")} tabIndex={-1} aria-hidden>
-        <Image src={mediaUrl(p.coverImage || FALLBACK)} alt="" fill priority={priority} sizes={featured ? "(min-width:768px) 40vw, 92vw" : "(min-width:1024px) 30vw, (min-width:768px) 45vw, 92vw"} className="object-cover transition-transform duration-700 group-hover:scale-105" />
+        <Image src={photoUrl(p.coverImage)} alt="" fill priority={priority} sizes={featured ? "(min-width:768px) 40vw, 92vw" : "(min-width:1024px) 30vw, (min-width:768px) 45vw, 92vw"} className="object-cover transition-transform duration-700 group-hover:scale-105" />
         <span className="absolute start-4 top-4 rounded-full bg-gold px-3 py-1 text-xs font-semibold text-ink">{p.category}</span>
       </Link>
       <div className={cn("flex flex-1 flex-col p-6", featured && "md:p-8")}>

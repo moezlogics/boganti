@@ -103,15 +103,17 @@ export default function UsersPage() {
                   variant="outline"
                   onClick={() => {
                     const pw = window.prompt(`New password for ${u.email} (at least 10 characters)`);
-                    if (pw) patch(u, { password: pw }, "Password reset");
+                    if (!pw) return;
+                    if (pw.length < 10) return void toast.error("The password must be at least 10 characters. It was not changed.");
+                    patch(u, { password: pw }, "Password reset");
                   }}
                 >
                   <KeyRound className="me-1.5 h-4 w-4" /> Reset password
                 </Button>
-                <Button type="button" size="sm" variant="outline" onClick={() => patch(u, { role: u.role === "ADMIN" ? "SUPER_ADMIN" : "ADMIN" }, "Role changed")}>
+                <Button type="button" size="sm" variant="outline" onClick={() => window.confirm(u.role === "ADMIN" ? `Make ${u.email} a super admin? They can then add, change and delete admin users.` : `Make ${u.email} a normal admin? They can then no longer manage admin users.`) && patch(u, { role: u.role === "ADMIN" ? "SUPER_ADMIN" : "ADMIN" }, "Role changed")}>
                   Make {u.role === "ADMIN" ? "super admin" : "admin"}
                 </Button>
-                <Button type="button" size="sm" variant="outline" onClick={() => patch(u, { isActive: !u.isActive }, u.isActive ? "Deactivated" : "Activated")}>
+                <Button type="button" size="sm" variant="outline" onClick={() => (!u.isActive || window.confirm(`Deactivate ${u.email}? They are signed out and cannot sign in until you activate them again.`)) && patch(u, { isActive: !u.isActive }, u.isActive ? "Deactivated" : "Activated")}>
                   {u.isActive ? <UserX className="me-1.5 h-4 w-4" /> : <UserCheck className="me-1.5 h-4 w-4" />}
                   {u.isActive ? "Deactivate" : "Activate"}
                 </Button>
@@ -125,7 +127,7 @@ export default function UsersPage() {
                     if (!window.confirm(`Delete ${u.email}? Deactivating keeps their history; deleting cannot be undone.`)) return;
                     try {
                       await api(`/api/admin/users/${u.id}`, { method: "DELETE" });
-                      setData(data.filter((x) => x.id !== u.id));
+                      setData((d) => d?.filter((x) => x.id !== u.id) ?? d);
                       toast.success("Deleted");
                     } catch (e) {
                       toast.error(errorMessage(e));

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { AdminLogo } from "@/components/admin/AdminLogo";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   if (!user) redirect("/admin/login");
   const newLeads = await prisma.lead.count({ where: { status: "NEW" } }).catch(() => 0);
   return (
-    <AdminShell user={user} newLeads={newLeads}>
+    <AdminShell user={user} newLeads={newLeads} logo={<AdminLogo className="h-8 max-w-[72px]" />}>
       {children}
     </AdminShell>
   );

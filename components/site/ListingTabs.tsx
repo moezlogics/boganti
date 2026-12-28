@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +35,11 @@ export function ListingTabs({
   const [tab, setTab] = useState("all");
   const [sort, setSort] = useState<Sort>("recommended");
   const [open, setOpen] = useState(false);
+  // /car-rental?category=… opens with that tab chosen (cards of categories without their own page).
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("category");
+    if (wanted && items.some((i) => i.cats.includes(wanted))) setTab(wanted);
+  }, [items]);
   const count = (id: string) => (id === "all" ? items.length : items.filter((i) => i.cats.includes(id)).length);
   const all = [{ id: "all", label: allLabel }, ...tabs.filter((x) => count(x.id) > 0)];
 

@@ -92,16 +92,20 @@ export function withAdmin<C = unknown>(handler: Handler<C>, opts: { superAdmin?:
 }
 
 export function errorResponse(err: unknown) {
-  const e = err as { name?: string; issues?: { path: (string | number)[]; message: string }[]; code?: string; message?: string };
+  const e = err as { name?: string; issues?: { path: (string | number)[]; message: string }[]; code?: string; message?: string; field?: string; status?: number };
+  // Problems the person in the admin can fix: the message is written for them.
+  if (e?.name === "FormError") return NextResponse.json({ error: e.message, field: e.field }, { status: e.status ?? 400 });
   if (e?.name === "ZodError" && e.issues) {
     const first = e.issues[0];
     const field = first?.path?.join(".") || "form";
-    return NextResponse.json({ error: `${field}: ${first?.message}`, issues: e.issues }, { status: 400 });
+    return NextResponse.json({ error: `${field}: ${first?.message}`, field, issues: e.issues }, { status: 400 });
   }
+  if (e?.name === "SyntaxError") return NextResponse.json({ error: "The request did not arrive completely. Try again." }, { status: 400 });
   if (e?.code === "P2002") return NextResponse.json({ error: "That value is already used by another item (it must be unique)." }, { status: 409 });
   if (e?.code === "P2025") return NextResponse.json({ error: "Not found. It may have been deleted." }, { status: 404 });
+  // Anything else is a server problem: the details go to the log, not to the screen.
   console.error(err);
-  return NextResponse.json({ error: e?.message || "Something went wrong." }, { status: 500 });
+  return NextResponse.json({ error: "Something went wrong on the server and nothing was saved. Try again in a minute." }, { status: 500 });
 }
 
 export async function audit(user: SessionUser, action: string, entity: string, entityId?: string | null, summary?: string) {

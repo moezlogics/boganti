@@ -3,6 +3,7 @@ import { mkdir, readFile, stat, unlink, writeFile } from "fs/promises";
 import { join, normalize, extname, sep } from "path";
 import { randomBytes } from "crypto";
 import sharp from "sharp";
+import { FormError } from "@/lib/admin/form-error";
 
 /**
  * Admin uploads live outside /public, because Next.js only serves files that
@@ -10,9 +11,7 @@ import sharp from "sharp";
  */
 export const UPLOAD_ROOT = process.env.UPLOAD_DIR?.trim() || join(process.cwd(), "storage", "uploads");
 
-const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"];
-const VIDEO_TYPES = ["video/mp4", "video/webm"];
-const MAX_IMAGE = 15 * 1024 * 1024;
+const MAX_IMAGE = 30 * 1024 * 1024;
 const MAX_VIDEO = 80 * 1024 * 1024;
 
 export const MIME_BY_EXT: Record<string, string> = {
@@ -38,49 +37,70 @@ function slugName(name: string) {
   );
 }
 
-/** Checks the first bytes, because the browser-sent type is only a claim. */
-function looksLike(buf: Buffer, type: string) {
-  if (buf.length < 12) return false;
-  if (type === "image/gif") return buf.subarray(0, 6).toString("latin1") === "GIF87a" || buf.subarray(0, 6).toString("latin1") === "GIF89a";
-  if (type === "video/webm") return buf.readUInt32BE(0) === 0x1a45dfa3;
-  if (type === "video/mp4") return buf.subarray(4, 8).toString("latin1") === "ftyp";
-  return false;
+type Kind = "photo" | "gif" | "mp4" | "webm" | "heic" | "mov" | null;
+
+/** What the file really is, from its first bytes. The name and the type sent by the browser are only claims (and often missing). */
+function kindOf(buf: Buffer): Kind {
+  if (buf.length < 12) return null;
+  const text = (from: number, to: number) => buf.subarray(from, to).toString("latin1");
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "photo"; // JPG
+  if (buf.readUInt32BE(0) === 0x89504e47) return "photo"; // PNG
+  if (text(0, 4) === "RIFF" && text(8, 12) === "WEBP") return "photo";
+  if (text(0, 6) === "GIF87a" || text(0, 6) === "GIF89a") return "gif";
+  if (buf.readUInt32BE(0) === 0x1a45dfa3) return "webm";
+  if (text(4, 8) === "ftyp") {
+    const brand = text(8, 12);
+    if (/^avi[fs]$/.test(brand)) return "photo";
+    if (/^(hei[cxms]|hev[cxms]|mif1|msf1)$/.test(brand)) return "heic";
+    return brand.startsWith("qt") ? "mov" : "mp4";
+  }
+  return null;
 }
 
 export type SavedUpload = { url: string; name: string; mime: string; size: number };
 
 /** Saves an uploaded file. Photos are resized to at most 2400px and stored as WebP. */
 export async function saveUpload(file: File): Promise<SavedUpload> {
-  const isImage = IMAGE_TYPES.includes(file.type);
-  const isVideo = VIDEO_TYPES.includes(file.type);
-  if (!isImage && !isVideo) throw new Error("Only JPG, PNG, WebP, AVIF, GIF images or MP4/WebM videos can be uploaded.");
-  if (isImage && file.size > MAX_IMAGE) throw new Error("Images can be at most 15 MB.");
-  if (isVideo && file.size > MAX_VIDEO) throw new Error("Videos can be at most 80 MB. Compress the video first.");
-
-  const now = new Date();
-  const folder = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}`;
-  const dir = join(UPLOAD_ROOT, folder);
-  await mkdir(dir, { recursive: true });
-  const base = `${slugName(file.name)}-${randomBytes(3).toString("hex")}`;
+  if (!file.size) throw new FormError("This file is empty. Choose it again.");
+  if (file.size > MAX_VIDEO) throw new FormError("Videos can be at most 80 MB. Compress the video first.");
   const input = Buffer.from(await file.arrayBuffer());
+  const kind = kindOf(input);
+  if (kind === "heic") throw new FormError("This is an iPhone HEIC photo, which websites cannot show. Save it as JPG first, or upload it straight from the iPhone.");
+  if (kind === "mov") throw new FormError("This is an iPhone MOV video. Convert it to MP4 first.");
+  if (!kind) throw new FormError("Only JPG, PNG, WebP, AVIF or GIF photos and MP4 or WebM videos can be uploaded.");
+  if ((kind === "photo" || kind === "gif") && file.size > MAX_IMAGE) throw new FormError("Photos can be at most 30 MB.");
 
   let ext: string;
   let out: Buffer;
   let mime: string;
-  if (isImage && file.type !== "image/gif") {
-    out = await sharp(input, { failOn: "error" }).rotate().resize({ width: 2400, height: 2400, fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+  if (kind === "photo") {
+    try {
+      out = await sharp(input, { failOn: "error" }).rotate().resize({ width: 2400, height: 2400, fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+    } catch {
+      throw new FormError("This photo is damaged or was only partly downloaded. Open it on your device to check, then upload it again.");
+    }
     ext = ".webp";
     mime = "image/webp";
   } else {
-    // GIFs and videos are stored as sent. The extension comes from the checked type,
+    // GIFs and videos are stored as sent. The extension comes from the checked content,
     // never from the file name, so "x.svg" or "x.html" cannot be served as a page.
-    if (!looksLike(input, file.type)) throw new Error("This file is not a real GIF, MP4 or WebM file.");
     out = input;
-    ext = file.type === "image/gif" ? ".gif" : file.type === "video/webm" ? ".webm" : ".mp4";
-    mime = file.type;
+    ext = `.${kind}`;
+    mime = kind === "gif" ? "image/gif" : `video/${kind}`;
   }
-  const name = `${base}${ext}`;
-  await writeFile(join(dir, name), out);
+
+  const now = new Date();
+  const folder = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const dir = join(UPLOAD_ROOT, folder);
+  const name = `${slugName(file.name)}-${randomBytes(3).toString("hex")}${ext}`;
+  try {
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, name), out);
+  } catch (e) {
+    console.error("[upload] cannot write to", dir, e);
+    const full = (e as NodeJS.ErrnoException).code === "ENOSPC";
+    throw new FormError(full ? "The server disk is full, so the file could not be saved." : "The server is not allowed to save files in its uploads folder. Ask your developer to check the folder's permissions.", undefined, 500);
+  }
   return { url: `/uploads/${folder}/${name}`, name: file.name.slice(0, 120), mime, size: out.length };
 }
 

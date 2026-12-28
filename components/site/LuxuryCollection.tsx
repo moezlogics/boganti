@@ -33,6 +33,8 @@ export function LuxuryCollection({ cars, selectedLabel }: { cars: CollectionCar[
   const [img, setImg] = useState(0);
   const car = cars[active];
   if (!car) return null;
+  // A car can have dozens of photos on its own page; this card shows the first eight, and loads only the next one ahead.
+  const photos = car.images.slice(0, 8);
   const select = (i: number) => {
     setActive(i);
     setImg(0);
@@ -71,7 +73,7 @@ export function LuxuryCollection({ cars, selectedLabel }: { cars: CollectionCar[
 
       <div className="overflow-hidden rounded-3xl border border-white/10 bg-white/5" role="tabpanel" aria-live="polite">
         <div className="relative aspect-[16/10]">
-          {car.images.map((src, i) => (
+          {photos.map((src, i) => i > img + 1 ? null : (
             <Image
               key={car.slug + src + i}
               src={src}
@@ -87,9 +89,9 @@ export function LuxuryCollection({ cars, selectedLabel }: { cars: CollectionCar[
               <p className="text-sm text-gold-light">{car.brand}</p>
               <h3 className="font-display text-2xl font-bold text-white md:text-3xl">{car.name}</h3>
             </div>
-            {car.images.length > 1 && (
+            {photos.length > 1 && (
               <div className="flex gap-1.5">
-                {car.images.map((_, i) => (
+                {photos.map((_, i) => (
                   <button
                     key={i}
                     type="button"

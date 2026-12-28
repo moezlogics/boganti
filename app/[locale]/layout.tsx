@@ -1,3 +1,4 @@
+import { categoryPath } from "@/lib/category-path";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { Cairo, Inter, Playfair_Display } from "next/font/google";
@@ -68,7 +69,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
     getTranslations("nav"),
   ]);
   const clientMessages = Object.fromEntries(CLIENT_NAMESPACES.map((ns) => [ns, messages[ns]]));
-  const carLinks = categories.map((c) => ({ href: `/${c.slug}`, label: c.name }));
+  const carLinks = categories.map((c) => ({ href: categoryPath(c.slug), label: c.name }));
   const css = themeCss(settings) + logoCss(settings);
   const logo = await getSiteLogo(settings);
 

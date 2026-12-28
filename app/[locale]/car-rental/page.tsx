@@ -1,3 +1,4 @@
+import { categoryPath } from "@/lib/category-path";
 import Image from "next/image";
 import Link from "next/link";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -7,7 +8,7 @@ import { getPageContent, getSiteSettings } from "@/lib/queries/site";
 import { getCategories, getPackages, getVehicles } from "@/lib/queries/catalog";
 import { buildMetadata } from "@/lib/seo";
 import { breadcrumbSchema, itemListSchema } from "@/lib/schema";
-import { mediaUrl } from "@/lib/url";
+import { mediaUrl, photoUrl } from "@/lib/url";
 import { cn, money } from "@/lib/utils";
 import { formatPhone, telLink } from "@/lib/whatsapp";
 import { listingLinks } from "@/lib/listing-contact";
@@ -91,11 +92,11 @@ export default async function CarRentalPage({ params }: Props) {
             {categories.map((cat, i) => (
               <Link
                 key={cat.slug}
-                href={`/${cat.slug}`}
+                href={categoryPath(cat.slug)}
                 className={cn("card-lux group flex flex-col", cat.featured && "border-gold/60 ring-1 ring-gold/30")}
               >
                 <div className="relative aspect-[4/3] overflow-hidden">
-                  <Image src={mediaUrl(cat.image)} alt={cat.name} fill priority={i < 2} sizes="(min-width:1024px) 25vw, (min-width:640px) 50vw, 92vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+                  <Image src={photoUrl(cat.image)} alt={cat.name} fill priority={i < 2} sizes="(min-width:1024px) 25vw, (min-width:640px) 50vw, 92vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   {cat.featured && (
                     <span className="absolute start-3 top-3 flex items-center gap-1 rounded-full bg-gradient-luxury px-3 py-1 text-xs font-bold text-ink">

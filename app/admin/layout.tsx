@@ -15,7 +15,7 @@ export const viewport: Viewport = { themeColor: "#161514" };
 
 export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" dir="ltr">
+    <html lang="en" dir="ltr" className="bg-white">
       <body className={`${inter.variable} ${playfair.variable} bg-muted/40 font-sans`}>
         {children}
         <Toaster />

@@ -1,3 +1,4 @@
+import { categoryPath } from "@/lib/category-path";
 import Image from "next/image";
 import Link from "next/link";
 import { setRequestLocale } from "next-intl/server";
@@ -7,7 +8,7 @@ import { getPageContent, getSiteSettings } from "@/lib/queries/site";
 import { getCategories, getPackages, getPosts, getTransfers, getVehicles } from "@/lib/queries/catalog";
 import { buildMetadata } from "@/lib/seo";
 import { itemListSchema } from "@/lib/schema";
-import { mediaUrl } from "@/lib/url";
+import { FALLBACK_PHOTO, mediaUrl } from "@/lib/url";
 import { money } from "@/lib/utils";
 import { formatPhone, telLink, waLink } from "@/lib/whatsapp";
 import { listingLinks } from "@/lib/listing-contact";
@@ -156,7 +157,9 @@ export default async function HomePage({ params }: Props) {
           <div className="grid gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
             {categories.map((cat, i) => {
               const hero = cat.heroVehicleSlug ? heroVehicles.find((v) => v.slug === cat.heroVehicleSlug) : null;
-              const images = [cat.image, ...(hero?.images ?? [])].filter(Boolean).map((s) => mediaUrl(s!));
+              // The first photos are enough for the slideshow; a car can have dozens.
+              const images = [cat.image, ...(hero?.images ?? [])].filter(Boolean).slice(0, 6).map((s) => mediaUrl(s!));
+              if (!images.length) images.push(FALLBACK_PHOTO);
               const from = hero?.pricePerDay ?? cat.fromPrice;
               const big = i === 0;
               return (
@@ -200,7 +203,7 @@ export default async function HomePage({ params }: Props) {
                         {t("perDay")}
                       </p>
                       <div className="flex gap-2">
-                        <Link href={`/${cat.slug}`} className="btn-gold px-5 py-2.5">
+                        <Link href={categoryPath(cat.slug)} className="btn-gold px-5 py-2.5">
                           {t("viewCollection")}
                         </Link>
                         {big && (

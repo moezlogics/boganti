@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -86,12 +85,22 @@ const GROUPS = (newLeads: number): { label: string; items: NavItem[] }[] => [
   },
 ];
 
-export function AdminShell({ user, newLeads, children }: { user: SessionUser; newLeads: number; children: React.ReactNode }) {
+export function AdminShell({ user, newLeads, logo, children }: { user: SessionUser; newLeads: number; logo: React.ReactNode; children: React.ReactNode }) {
   const pathname = usePathname();
   const search = useSearchParams();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => setOpen(false), [pathname, search]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   // Links with a query (e.g. Pricing plans) are active only when that filter is on; the plain
   // link for the same page is active otherwise.
@@ -117,7 +126,7 @@ export function AdminShell({ user, newLeads, children }: { user: SessionUser; ne
   const nav = (drawer: boolean) => (
     <div className="flex h-full flex-col">
       <div className={cn("flex h-16 items-center gap-2.5 border-b px-4", drawer && "pe-14")}>
-        <Image src="/media/logo-new.jpg" alt="" width={34} height={34} className="rounded-full" />
+        {logo}
         <Link href="/admin" className="flex-1 font-semibold tracking-tight">
           Boganti Admin
         </Link>
@@ -171,7 +180,7 @@ export function AdminShell({ user, newLeads, children }: { user: SessionUser; ne
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-card/95 px-4 backdrop-blur lg:hidden">
         <Link href="/admin" className="flex items-center gap-2 font-semibold tracking-tight">
-          <Image src="/media/logo-new.jpg" alt="" width={28} height={28} className="rounded-full" /> Boganti Admin
+          {logo} Boganti Admin
         </Link>
         <button type="button" onClick={() => setOpen(true)} className="relative rounded-md p-2 hover:bg-accent" aria-label="Open menu" aria-expanded={open}>
           <Menu className="h-5 w-5" />

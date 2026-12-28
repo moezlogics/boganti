@@ -7,7 +7,7 @@ import { getPageContent, getSiteSettings } from "@/lib/queries/site";
 import { getPackages, getTestimonials, getVehicle, getVehicles } from "@/lib/queries/catalog";
 import { buildMetadata } from "@/lib/seo";
 import { breadcrumbSchema, itemListSchema } from "@/lib/schema";
-import { mediaUrl } from "@/lib/url";
+import { FALLBACK_PHOTO, mediaUrl, photoUrl } from "@/lib/url";
 import { money } from "@/lib/utils";
 import { formatPhone, telLink } from "@/lib/whatsapp";
 import { listingLinks } from "@/lib/listing-contact";
@@ -87,7 +87,7 @@ export default async function LuxuryCarsPage({ params }: Props) {
           {featured && (
             <div className="glass rounded-3xl p-4 md:p-5">
               <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-                <Image src={mediaUrl(c.hero.featuredImages[0] || featured.images[0])} alt={featured.name} fill sizes="(min-width:1024px) 40vw, 100vw" className="object-cover" />
+                <Image src={photoUrl(c.hero.featuredImages[0] || featured.images[0])} alt={featured.name} fill sizes="(min-width:1024px) 40vw, 100vw" className="object-cover" />
                 <span className="absolute start-3 top-3 rounded-full bg-gradient-luxury px-3 py-1 text-xs font-bold text-ink">{c.hero.featuredBadge}</span>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-3">
@@ -155,7 +155,7 @@ export default async function LuxuryCarsPage({ params }: Props) {
               name: v.name,
               typeLabel: v.typeLabel,
               brand: v.brand,
-              images: v.images.map(mediaUrl),
+              images: v.images.length ? v.images.map(mediaUrl) : [FALLBACK_PHOTO],
               horsepower: v.horsepower,
               engine: v.engine,
               topSpeed: v.topSpeed,

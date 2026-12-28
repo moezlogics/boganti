@@ -2,12 +2,13 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, ExternalLink, Pencil, Plus, Search, Star } from "lucide-react";
+import { Eye, EyeOff, ExternalLink, Pencil, Plus, Search, Star, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { getResource } from "@/lib/admin/resources";
+import { Thumb } from "./media-fields";
 import { AdminHeader, EmptyState, ErrorBox, LoadingRows, api, errorMessage, inputClass, useApi } from "./kit";
 
 type Row = Record<string, unknown> & { id: string };
@@ -131,21 +132,30 @@ export function ResourceList({ resource, initialFilter = {} }: { resource: strin
             const img = def.imageField ? (Array.isArray(row[def.imageField]) ? (row[def.imageField] as string[])[0] : (row[def.imageField] as string)) : null;
             const hidden = publishField ? !row[publishField] : false;
             const href = def.publicPath?.(row);
+            const missing = def.checks?.(row) ?? [];
             return (
-              <li key={row.id} className={cn("flex items-center gap-3 p-3 sm:gap-4", hidden && "bg-muted/40")}>
+              <li key={row.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-1.5 p-3 sm:flex-nowrap sm:gap-4", hidden && "bg-muted/40")}>
                 {def.imageField && (
                   <Link href={`/admin/${def.key}/${row.id}`} className="h-12 w-16 shrink-0 overflow-hidden rounded-md border bg-muted" tabIndex={-1} aria-hidden>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {img ? <img src={img} alt="" className="h-full w-full object-cover" loading="lazy" /> : null}
+                    {img ? <Thumb src={img} /> : null}
                   </Link>
                 )}
                 <div className="min-w-0 flex-1">
-                  <Link href={`/admin/${def.key}/${row.id}`} className="block truncate font-medium hover:underline">
+                  <Link href={`/admin/${def.key}/${row.id}`} className="line-clamp-2 font-medium hover:underline sm:line-clamp-1">
                     {String(row[def.titleField] || "(untitled)")}
                   </Link>
-                  <p className="truncate text-xs text-muted-foreground">{def.subtitle?.(row)}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {hidden && <span className="font-medium sm:hidden">Hidden · </span>}
+                    {def.subtitle?.(row)}
+                  </p>
+                  {missing.length > 0 && (
+                    <p className="mt-0.5 flex items-start gap-1 text-xs text-amber-700">
+                      <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden /> {missing.join(" ")}
+                    </p>
+                  )}
                 </div>
-                <div className="flex shrink-0 items-center gap-1">
+                {/* On phones the buttons get their own row, so the name is not cut to a few letters. */}
+                <div className="flex w-full shrink-0 items-center justify-end gap-1 sm:w-auto">
                   {hidden && <span className="hidden rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground sm:inline">Hidden</span>}
                   {hasFeatured && (
                     <Button type="button" size="icon" variant="ghost" onClick={() => toggle(row, "featured")} aria-label={row.featured ? "Remove featured" : "Mark featured"} title="Featured">
@@ -166,8 +176,7 @@ export function ResourceList({ resource, initialFilter = {} }: { resource: strin
                   )}
                   <Button asChild size="sm" variant="outline">
                     <Link href={`/admin/${def.key}/${row.id}`}>
-                      <Pencil className="h-3.5 w-3.5 sm:me-1.5" />
-                      <span className="hidden sm:inline">Edit</span>
+                      <Pencil className="me-1.5 h-3.5 w-3.5" /> Edit
                     </Link>
                   </Button>
                 </div>

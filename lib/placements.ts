@@ -1,13 +1,13 @@
 /** Page sections that list packages. A package can be placed in several. */
 export const PACKAGE_PLACEMENTS = [
-  { id: "home-packages", label: "Home → Travel Packages" },
-  { id: "home-offroad", label: "Home → Off-Road Experiences" },
+  { id: "home-packages", label: "Home › Travel Packages" },
+  { id: "home-offroad", label: "Home › Off-Road Experiences" },
   { id: "travel-packages", label: "Travel Packages page" },
-  { id: "offroad-tours", label: "Off-Road page → Choose Your Adventure" },
-  { id: "rental-plans", label: "Car Rental page → Rental Packages" },
-  { id: "luxury-packages", label: "Luxury Cars page → Premium Packages" },
-  { id: "supercar-experiences", label: "Supercars page → Exclusive Experiences" },
-  { id: "family-packages", label: "Family Cars page → Curated Experiences" },
+  { id: "offroad-tours", label: "Off-Road page › Choose Your Adventure" },
+  { id: "rental-plans", label: "Car Rental page › Rental Packages" },
+  { id: "luxury-packages", label: "Luxury Cars page › Premium Packages" },
+  { id: "supercar-experiences", label: "Supercars page › Exclusive Experiences" },
+  { id: "family-packages", label: "Family Cars page › Curated Experiences" },
 ] as const;
 
 export type PackagePlacement = (typeof PACKAGE_PLACEMENTS)[number]["id"];

@@ -1,3 +1,4 @@
+import { categoryPath } from "@/lib/category-path";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -62,7 +63,7 @@ export default async function VehiclePage({ params }: Props) {
   const links = listingLinks(settings);
   const wa = links.vehicle(v);
   const tel = links.call;
-  const backHref = isBuggy ? "/desert-safari#buggies" : cat ? `/${cat.slug}` : "/car-rental";
+  const backHref = isBuggy ? "/desert-safari#buggies" : cat ? categoryPath(cat.slug) : "/car-rental";
 
   const specs = [
     { icon: Zap, label: t("power"), value: v.horsepower ? `${v.horsepower} HP` : null },
@@ -94,7 +95,7 @@ export default async function VehiclePage({ params }: Props) {
           vehicleSchema(v),
           breadcrumbSchema([
             { name: nav("home"), path: "/" },
-            ...(isBuggy ? [{ name: nav("desertTours"), path: "/desert-safari" }] : cat ? [{ name: cat.name, path: `/${cat.slug}` }] : []),
+            ...(isBuggy ? [{ name: nav("desertTours"), path: "/desert-safari" }] : cat ? [{ name: cat.name, path: categoryPath(cat.slug) }] : []),
             { name: v.name, path: `/vehicle/${v.slug}` },
           ]),
         ]}
@@ -105,7 +106,7 @@ export default async function VehiclePage({ params }: Props) {
             <Breadcrumbs
               items={[
                 { name: nav("home"), href: "/" },
-                ...(isBuggy ? [{ name: nav("desertTours"), href: "/desert-safari" }] : cat ? [{ name: cat.name, href: `/${cat.slug}` }] : []),
+                ...(isBuggy ? [{ name: nav("desertTours"), href: "/desert-safari" }] : cat ? [{ name: cat.name, href: categoryPath(cat.slug) }] : []),
                 { name: v.name },
               ]}
             />

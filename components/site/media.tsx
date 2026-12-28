@@ -6,6 +6,19 @@ import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
+/**
+ * Which photos of a stack are in the page: the one shown, its neighbours and
+ * those already seen. A listing with 30 photos must not load 30 big files at once.
+ */
+export function useNearby(current: number, total: number) {
+  const [touched, setTouched] = useState(false);
+  const seen = useRef(new Set<number>([0]));
+  seen.current.add(current);
+  useEffect(() => setTouched(true), []);
+  // The neighbours follow once the page is up, so the first photo has the connection for itself.
+  return (idx: number) => seen.current.has(idx) || (touched && total > 1 && (idx === (current + 1) % total || idx === (current - 1 + total) % total));
+}
+
 /** Cross-fading background images (first one is the LCP image). */
 export function Slideshow({
   images,
@@ -26,6 +39,7 @@ export function Slideshow({
 }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
+  const nearby = useNearby(i, images.length);
   useEffect(() => {
     if (images.length < 2 || paused) return;
     const id = setInterval(() => setI((v) => (v + 1) % images.length), interval);
@@ -33,18 +47,20 @@ export function Slideshow({
   }, [images.length, interval, paused]);
   return (
     <div className={cn("absolute inset-0", className)} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-      {images.map((src, idx) => (
-        <Image
-          key={src + idx}
-          src={src}
-          alt={idx === 0 ? alt : ""}
-          fill
-          priority={priority && idx === 0}
-          loading={idx === 0 ? undefined : "lazy"}
-          sizes={sizes}
-          className={cn("object-cover transition-opacity duration-1000", idx === i ? "opacity-100" : "opacity-0")}
-        />
-      ))}
+      {images.map((src, idx) =>
+        nearby(idx) ? (
+          <Image
+            key={src + idx}
+            src={src}
+            alt={idx === 0 ? alt : ""}
+            fill
+            priority={priority && idx === 0}
+            loading={idx === 0 ? undefined : "lazy"}
+            sizes={sizes}
+            className={cn("object-cover transition-opacity duration-1000", idx === i ? "opacity-100" : "opacity-0")}
+          />
+        ) : null,
+      )}
       {dots && images.length > 1 && (
         <div className="absolute bottom-4 start-1/2 z-10 flex -translate-x-1/2 gap-1.5 rtl:translate-x-1/2">
           {images.map((_, idx) => (
@@ -115,6 +131,17 @@ export function Gallery({ images, alt, className, aspect = "aspect-[16/10]", pri
   const touch = useRef<number | null>(null);
   const n = images.length;
   const go = (d: number) => setI((v) => (v + d + n) % n);
+  const nearby = useNearby(i, n);
+  const strip = useRef<HTMLDivElement>(null);
+  // With many photos the chosen one can be far along the row: bring its thumbnail into view.
+  useEffect(() => {
+    const row = strip.current;
+    const el = row?.children[i] as HTMLElement | undefined;
+    if (!row || !el) return;
+    const a = row.getBoundingClientRect();
+    const b = el.getBoundingClientRect();
+    if (b.left < a.left || b.right > a.right) row.scrollBy({ left: b.left - a.left - (a.width - b.width) / 2, behavior: "smooth" });
+  }, [i]);
   if (!n) return null;
   return (
     <div className={className}>
@@ -128,17 +155,19 @@ export function Gallery({ images, alt, className, aspect = "aspect-[16/10]", pri
           touch.current = null;
         }}
       >
-        {images.map((src, idx) => (
-          <Image
-            key={src + idx}
-            src={src}
-            alt={`${alt} ${idx + 1}`}
-            fill
-            priority={priority && idx === 0}
-            sizes="(min-width:1024px) 60vw, 100vw"
-            className={cn("object-cover transition-opacity duration-500", idx === i ? "opacity-100" : "opacity-0")}
-          />
-        ))}
+        {images.map((src, idx) =>
+          nearby(idx) ? (
+            <Image
+              key={src + idx}
+              src={src}
+              alt={`${alt} ${idx + 1}`}
+              fill
+              priority={priority && idx === 0}
+              sizes="(min-width:1024px) 60vw, 100vw"
+              className={cn("object-cover transition-opacity duration-500", idx === i ? "opacity-100" : "opacity-0")}
+            />
+          ) : null,
+        )}
         {n > 1 && (
           <>
             <button type="button" aria-label={t("previous")} onClick={() => go(-1)} className="absolute start-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm hover:bg-black/60">
@@ -154,7 +183,7 @@ export function Gallery({ images, alt, className, aspect = "aspect-[16/10]", pri
         )}
       </div>
       {n > 1 && (
-        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto [contain:inline-size]">
+        <div ref={strip} className="no-scrollbar mt-3 flex gap-2 overflow-x-auto [contain:inline-size]">
           {images.map((src, idx) => (
             <button
               key={src + idx}
